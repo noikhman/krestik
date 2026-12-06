@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Крестик: схемы и вышивка</title>
+<meta name="theme-color" content="#1f2b5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Крестик">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday craft tool for a home stitcher: calm, large, exact
+   IDEA a stitcher's workbook: who is stitching, her charts, the chart open on the hoop with a thread key
+   PICTURE the chart itself, drawn live on canvas, pannable and zoomable, stitched cells turning solid
+   COLOUR white sheet, deep indigo band, thread-red accent
+   TYPE Rubik 700 display + Rubik text
+   LAYOUT top band with back and profile; screens: profiles, projects grid, creator (controls left, chart right), stitching (chart + key) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12141c);--ink:light-dark(#16181f,#eceef5);--mut:light-dark(#5b6070,#a3a8b8);--band:#1f2b5c;--acc:#d7263d;--panel:light-dark(#f2f4fa,#1b1f2c);--line:light-dark(#d6dae6,#323849);--ok:light-dark(#1f7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:12px max(3vw,14px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header h1{margin:0;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+header .sp{flex:1}
+header button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+header button:hover{border-color:#fff}
+.who{display:flex;align-items:center;gap:8px;color:#dfe4f7}
+.sync{font-size:13px;color:#c9d0ee;display:flex;align-items:center;gap:6px}
+.sync i{width:9px;height:9px;border-radius:50%;background:#7ad69f;display:inline-block}
+.sync.local i{background:#f2b84b}.sync.busy i{background:#9fb4ff}
+.scr{display:none;padding:20px max(3vw,14px);max-width:1500px;margin:0 auto}
+.scr.on{display:block}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.08;margin:6px 0 16px;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:17px;margin:0 0 10px}
+.lead{color:var(--mut);margin:-8px 0 18px;max-width:70ch}
+button{font:inherit;font-weight:500;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+input[type=text],input[type=number],select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+select{width:100%}
+input[type=range]{flex:1;accent-color:var(--acc);height:30px}
+label{display:block;font-weight:500;margin:12px 0 4px}
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=number]{width:90px}
+.chk{display:flex;gap:8px;align-items:start;font-weight:400;margin:10px 0 0}
+.chk input{width:18px;height:18px;margin-top:3px;accent-color:var(--acc)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.note{color:var(--mut);font-size:14px;margin:8px 0 0}
+.famBox{margin-top:22px;max-width:560px}
+.famStart{max-width:560px}
+.famStart input{width:100%;font-size:17px;padding:12px;box-sizing:border-box}
+/* profiles */
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;max-width:1000px}
+.person{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:19px;min-height:auto}
+.ava{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 38px/1 Rubik,sans-serif;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.person.add .ava{background:transparent;border:2px dashed var(--line);color:var(--mut);box-shadow:none}
+.person small{color:var(--mut);font-size:14px}
+/* projects */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+.card .th{aspect-ratio:4/3;background:light-dark(#f7f3ea,#262a36);display:grid;place-items:center;padding:10px}
+.card .th img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.card b{font-size:17px;overflow-wrap:anywhere}
+.card small{color:var(--mut)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.card .acts{display:flex;gap:6px;margin-top:4px}
+.newc{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:18px;text-align:center;border:2px dashed var(--line);background:transparent;border-radius:12px;min-height:200px}
+.newc b{font-size:18px}.newc span{color:var(--mut);font-size:14px}
+.empty{color:var(--mut);padding:10px 0}
+/* creator */
+.cgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px}
+.cgrid aside{display:flex;flex-direction:column;gap:14px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:14px;cursor:pointer;min-height:110px;font-weight:400;margin:0}
+.drop.on{border-color:var(--acc)}
+.drop img{max-width:100%;max-height:120px;border-radius:4px}
+.drop small{color:var(--mut)}
+.adj label{display:flex;justify-content:space-between;margin:8px 0 0;font-weight:500}
+.adj label span{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:400}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin:0 0 12px}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.facts b{display:block;font-size:21px;white-space:nowrap}
+.facts span{color:var(--mut);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.tabs button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.tabs .sp{flex:1}
+.stage{position:relative;height:min(72vh,820px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.stage img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;display:none}
+#busy{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--band);color:#fff;padding:4px 12px;border-radius:6px;font-size:14px;display:none;z-index:2}
+/* stitch */
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+.shead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.shead h2{margin:0;font-size:clamp(22px,2.6vw,30px)}
+.pct{display:flex;align-items:center;gap:10px;flex:1 1 160px;max-width:420px}
+.pct b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pct .bar{flex:1;height:12px;border-radius:6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.tools .grp{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.tools .grp button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.tools .grp button:last-child{border-right:0}
+.tools button[aria-pressed=true]{background:var(--band);color:#fff}
+.tools .sp{flex:1}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.chips{display:none;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:thin}
+.chips button{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;min-height:44px;font-size:14px;font-weight:500}
+.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.chips .sw{width:34px;height:34px;line-height:32px;font-size:17px}
+.chips small{display:block;color:var(--mut);font-weight:400;font-size:12px;line-height:1.1}
+.chips span{text-align:left;line-height:1.2}
+.fpct{display:none;position:absolute;right:8px;bottom:8px;background:rgba(31,43,92,.88);color:#fff;font-weight:500;padding:4px 10px;border-radius:6px;font-size:14px;pointer-events:none}
+body.focus header,body.focus .shead,body.focus .key,body.focus footer,body.focus #toolHint{display:none}
+body.focus #sStitch{padding:8px}
+body.focus .sgrid{grid-template-columns:minmax(0,1fr)}
+body.focus .chips{display:flex}
+body.focus .fpct{display:block}
+body.focus #sStage{height:calc(100dvh - 140px)}
+.key{display:flex;flex-direction:column;gap:10px}
+.key .list{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.kr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;background:transparent;border-radius:0;border-left:0;border-right:0;border-top:0;text-align:left;width:100%;min-height:auto;font-weight:400}
+.kr:last-child{border-bottom:0}
+.kr[aria-pressed=true]{background:light-dark(#e6eafa,#273056);box-shadow:inset 4px 0 0 var(--acc)}
+.kr .n{font-weight:500}.kr small{color:var(--mut);font-size:13px;display:block;line-height:1.3}
+.kr .c{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.kr .bar{grid-column:2/4;height:5px}
+.sw{display:inline-block;width:32px;height:26px;border-radius:5px;border:1px solid rgba(0,0,0,.25);text-align:center;font:700 15px/24px Arial,"Segoe UI Symbol",sans-serif}
+.hint{font-size:14px;color:var(--mut);margin:6px 0 0}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:8px;display:none;max-width:90vw;z-index:20}
+.modal{position:fixed;inset:0;background:rgba(10,12,20,.55);display:none;align-items:center;justify-content:center;z-index:15;padding:16px}
+.modal.on{display:flex}
+.modal .dlg{background:var(--bg);border-radius:14px;padding:20px;width:min(440px,100%);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal h3{font-size:20px}
+.modal input{width:100%}
+.modal .btns{justify-content:flex-end;margin-top:16px}
+.cols{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cols button{width:38px;height:38px;min-height:38px;border-radius:50%;padding:0}
+.cols button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+footer{padding:16px max(3vw,14px) 28px;color:var(--mut);font-size:14px;max-width:1500px;margin:0 auto}
+footer a{color:inherit}
+@media(max-width:980px){.sgrid{grid-template-columns:minmax(0,1fr)}.key .list{max-height:none}.chips{display:flex}.tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.tools>*{flex:none}.tools .sp{display:none}#sStage{height:max(320px,calc(100dvh - 270px))}#sStitch{padding-top:12px}.shead{margin-bottom:8px}}
+@media(max-width:860px){.cgrid{grid-template-columns:minmax(0,1fr)}.cgrid .work{order:-1}.stage{height:58vh}}
+@media(max-width:600px){header{padding:8px 12px}header h1{font-size:19px}.sync span{display:none}.shead h2{font-size:20px}#toast{bottom:auto;top:10px}.shead{gap:6px 12px}.pct b{font-size:20px}#stInfo{font-size:13px}#sStage{height:max(300px,calc(100dvh - 250px))}body.focus #sStage{height:calc(100dvh - 130px)}.stage{height:56vh}.tools .grp button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <button id="back" class="sm" hidden>← Назад</button>
+  <h1>Крестик</h1>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <span class="sync local" id="sync"><i></i><span id="syncT">Загружаю…</span></span>
+</header>
+
+<section class="scr" id="sProfiles">
+  <h2>Кто вышивает?</h2>
+  <p class="lead">У каждого свои схемы и свой прогресс. Выберите себя или добавьте нового человека.</p>
+  <div class="people" id="people"></div>
+  <p class="note" id="storeNote"></p>
+  <div class="famBox" id="famBox" hidden>
+    <p class="note">Чтобы открыть эти же схемы на другом телефоне или планшете, отправьте туда семейную ссылку.</p>
+    <div class="btns" style="justify-content:flex-start;margin-top:8px"><button id="famShare" class="pri">Отправить ссылку</button><button id="famCopy">Скопировать</button></div>
+  </div>
+</section>
+
+<section class="scr" id="sFamily">
+  <h2>Добро пожаловать в Крестик</h2>
+  <p class="lead">Схемы и прогресс хранятся в облаке и видны на всех устройствах семьи. Если вам прислали семейную ссылку, просто откройте её на этом устройстве.</p>
+  <div class="famStart">
+    <label for="famCode" class="note" style="display:block;margin-bottom:6px">Ссылка или код, если они у вас есть:</label>
+    <input type="text" id="famCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставьте ссылку сюда">
+    <div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="famJoin" class="pri">Открыть</button></div>
+    <p class="note" style="margin-top:22px">Первый раз и ссылки нет? Создайте новое семейное хранилище, а потом отправьте ссылку близким.</p>
+    <div class="btns" style="justify-content:flex-start;margin-top:8px"><button id="famNew">Создать новое</button></div>
+  </div>
+</section>
+
+<section class="scr" id="sProjects">
+  <h2 id="projTitle">Мои схемы</h2>
+  <div class="cards" id="cards"></div>
+  <input type="file" id="impFile" accept=".oxs,.xml,.json,application/json,text/xml" hidden>
+</section>
+
+<section class="scr" id="sCreate">
+  <h2>Новая схема из картинки</h2>
+  <div class="cgrid">
+    <aside>
+      <div class="box">
+        <h3>1. Картинка</h3>
+        <label class="drop" id="drop" tabindex="0" for="file">
+          <img id="thumb" alt="">
+          <span id="dropTxt">Нажмите или перетащите сюда картинку</span>
+          <small>JPG, PNG, WebP. Прозрачные места останутся пустой канвой.</small>
+        </label>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+      <div class="box adj">
+        <h3>2. Поправить картинку</h3>
+        <label for="aBr">Яркость <span id="vBr">0</span></label><input type="range" id="aBr" min="-100" max="100" value="0">
+        <label for="aCo">Контраст <span id="vCo">0</span></label><input type="range" id="aCo" min="-100" max="100" value="0">
+        <label for="aSa">Насыщенность <span id="vSa">0</span></label><input type="range" id="aSa" min="-100" max="100" value="0">
+        <label for="aTe">Температура <span id="vTe">0</span></label><input type="range" id="aTe" min="-100" max="100" value="0">
+        <label for="aSh">Резкость <span id="vSh">0</span></label><input type="range" id="aSh" min="0" max="100" value="0">
+        <div class="btns" style="margin-top:10px"><button class="sm" id="aReset">Сбросить</button></div>
+        <p class="note">Температура: влево холоднее (синее), вправо теплее (желтее).</p>
+      </div>
+      <div class="box">
+        <h3>3. Размер вышивки</h3>
+        <label for="fab">Канва</label>
+        <select id="fab">
+          <option value="11">Аида 11 (4,3 клетки на см)</option>
+          <option value="14">Аида 14 (5,5 клетки на см)</option>
+          <option value="16">Аида 16 (6,3 клетки на см)</option>
+          <option value="18">Аида 18 (7,1 клетки на см)</option>
+          <option value="20">Аида 20 (7,9 клетки на см)</option>
+          <option value="e14">Равномерка 28, через 2 нити (как аида 14)</option>
+          <option value="e16">Равномерка 32, через 2 нити (как аида 16)</option>
+          <option value="c">Своя плотность…</option>
+        </select>
+        <div class="row" id="ctRow" hidden style="margin-top:8px"><input type="number" id="ctC" min="5" max="40" step="0.5" value="14"><span>крестиков на дюйм</span></div>
+        <label for="mmW">Ширина вышивки, мм</label>
+        <div class="row"><input type="range" id="mmWR" min="20" max="700" value="150"><input type="number" id="mmW" min="10" max="2000" value="150"></div>
+        <label for="mmH">Высота вышивки, мм</label>
+        <div class="row"><input type="number" id="mmH" min="10" max="2000" value="110"><span class="note" style="margin:0">по пропорциям картинки</span></div>
+        <p class="note" id="sizeNote"></p>
+      </div>
+      <div class="box">
+        <h3>4. Схема</h3>
+        <label for="k">Число цветов</label>
+        <div class="row"><input type="range" id="kR" min="2" max="60" value="16"><input type="number" id="k" min="2" max="80" value="16"></div>
+        <label class="chk"><input type="checkbox" id="clean" checked><span>Убрать одиночные крестики</span></label>
+        <label class="chk"><input type="checkbox" id="dith"><span>Смешивать цвета (дизеринг) для плавных переходов</span></label>
+        <label class="chk"><input type="checkbox" id="outl"><span>Обвести контуры бэкстичем</span></label>
+        <div id="outlBox" hidden>
+          <label for="thr">Чувствительность контура <span id="vThr" class="note" style="margin:0"></span></label>
+          <input type="range" id="thr" min="5" max="60" value="25" style="width:100%">
+          <p class="note">Меньше значение: больше линий. Линии можно поправить потом вручную.</p>
+        </div>
+      </div>
+      <div class="box">
+        <h3>5. Сохранить</h3>
+        <label for="pName">Название</label>
+        <input type="text" id="pName" style="width:100%" maxlength="80">
+        <div class="btns" style="margin-top:12px"><button class="pri" id="bCreate">Создать проект</button></div>
+      </div>
+    </aside>
+    <div class="work">
+      <div class="facts" id="facts"></div>
+      <div class="tabs">
+        <button id="cvPhoto" aria-pressed="false">Фото после правки</button>
+        <button id="cvSym" aria-pressed="true">Схема</button>
+        <button id="cvReal" aria-pressed="false">Как будет выглядеть</button>
+        <span class="sp"></span>
+        <button id="czOut" aria-label="Уменьшить">−</button><button id="czIn" aria-label="Увеличить">+</button><button id="czFit">Целиком</button>
+      </div>
+      <div class="stage" id="cStage"><canvas id="ccv"></canvas><img class="photo" id="cPhoto" alt="Картинка после правки"><div id="busy">Считаю…</div></div>
+      <p class="note" id="sample">Сейчас показан пример. Загрузите свою картинку слева. Колёсико мыши или два пальца: масштаб, перетаскивание: сдвиг.</p>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="sStitch">
+  <div class="shead">
+    <h2 id="stName"></h2>
+    <div class="pct"><b id="stPct">0%</b><div class="bar"><i id="stBar" style="width:0"></i></div></div>
+    <span class="note" id="stInfo" style="margin:0"></span>
+  </div>
+  <div class="sgrid">
+    <div>
+      <div class="tools">
+        <div class="grp" role="group" aria-label="Инструмент">
+          <button data-t="pan" aria-pressed="true">Двигать</button>
+          <button data-t="mark" aria-pressed="false">Вышито</button>
+          <button data-t="paint" aria-pressed="false">Кисть</button>
+          <button data-t="erase" aria-pressed="false">Ластик</button>
+          <button data-t="bs" aria-pressed="false">Бэкстич</button>
+          <button data-t="bsdel" aria-pressed="false">Убрать линию</button>
+        </div>
+        <button id="undo" disabled>Отменить</button>
+        <span class="sp"></span>
+        <div class="grp" role="group" aria-label="Вид">
+          <button data-v="sym" aria-pressed="true">Символы</button>
+          <button data-v="bw" aria-pressed="false">Ч/б</button>
+          <button data-v="real" aria-pressed="false">Вышивка</button>
+        </div>
+        <button id="szOut" aria-label="Уменьшить">−</button><button id="szIn" aria-label="Увеличить">+</button><button id="szFit">Целиком</button>
+        <button id="focusBtn" aria-pressed="false">Развернуть</button>
+      </div>
+      <div class="stage" id="sStage"><canvas id="scv"></canvas><div class="fpct" id="fPct"></div></div>
+      <div class="chips" id="chips" role="group" aria-label="Нитки"></div>
+      <p class="hint" id="toolHint"></p>
+    </div>
+    <div class="key">
+      <div class="box" style="padding:12px">
+        <div class="btns">
+          <button class="sm" id="hlBtn" aria-pressed="false">Подсветить выбранный цвет</button>
+          <button class="sm" id="addCol">Добавить цвет DMC</button>
+        </div>
+        <p class="hint" id="selInfo"></p>
+      </div>
+      <div class="list" id="keyList"></div>
+      <div class="box" style="padding:12px">
+        <h3 style="margin-bottom:6px">Сохранить файлом</h3>
+        <div class="btns">
+          <button class="sm pri" id="xOxs">OXS</button>
+          <button class="sm" id="xPng">Схема PNG</button>
+          <button class="sm" id="xCsv">Нитки CSV</button>
+          <button class="sm" id="xBak">Резервная копия</button>
+        </div>
+        <p class="note">OXS открывают Cross Stitch Saga, WinStitch/MacStitch, FlossCross и другие. В окне Claude он сохраняется внутри ZIP. Резервная копия хранит и прогресс.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div class="dlg">
+  <h3 id="mT"></h3><p id="mX" class="note" style="font-size:15px"></p>
+  <input type="text" id="mI" maxlength="80" hidden>
+  <div class="cols" id="mC" hidden></div>
+  <div class="btns"><button id="mNo">Отмена</button><button id="mOk" class="pri">OK</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+<footer>Цвета ниток: <a href="https://makebead.com/">MakeBead</a>, набор craft-color-codes, лицензия CC BY 4.0. Цвета на экране приблизительные, сверяйте по карте DMC.</footer>
+<script>
+const DMC=[["3713", "Salmon Very Light", "FFE2E2"],["761", "Salmon Light", "FFC9C9"],["760", "Salmon", "F5ADAD"],["3712", "Salmon Medium", "F18787"],["3328", "Salmon Dark", "E36D6D"],["347", "Salmon Very Dark", "BF2D2D"],["353", "Peach", "FED7CC"],["352", "Coral Light", "FD9C97"],["351", "Coral", "E96A67"],["350", "Coral Medium", "E04848"],["349", "Coral Dark", "D21035"],["817", "Coral Red Very Dark", "BB051F"],["3708", "Melon Light", "FFCBD5"],["3706", "Melon Medium", "FFADBC"],["3705", "Melon Dark", "FF7992"],["3801", "Melon Very Dark", "E74967"],["666", "Bright Red", "E31D42"],["321", "Red", "C72B3B"],["304", "Red Medium", "B71F33"],["498", "Red Dark", "A7132B"],["816", "Garnet", "970B23"],["815", "Garnet Medium", "87071F"],["814", "Garnet Dark", "7B001B"],["894", "Carnation Very Light", "FFB2BB"],["893", "Carnation Light", "FC90A2"],["892", "Carnation Medium", "FF798C"],["891", "Carnation Dark", "FF5773"],["818", "Baby Pink", "FFDFD9"],["957", "Geranium Pale", "FDB5B5"],["956", "Geranium", "FF9191"],["309", "Rose Dark", "C12041"],["963", "Dusty Rose Ultra Very Light", "FFD7D7"],["3716", "Dusty Rose Medium Very Light", "FFBDBD"],["962", "Dusty Rose Medium", "E68A8A"],["961", "Dusty Rose Dark", "CF7373"],["3833", "Raspberry Light", "EA8699"],["3832", "Raspberry Medium", "DB556E"],["3831", "Raspberry Dark", "B32F48"],["777", "Raspberry Very Dark", "913546"],["819", "Baby Pink Light", "FFEEEB"],["3326", "Rose Light", "FBADB4"],["776", "Pink Medium", "FCB0B9"],["899", "Rose Medium", "F27688"],["335", "Rose", "EE546E"],["326", "Rose Very Dark", "B33B4B"],["151", "Dusty Rose Very Light", "F0CED4"],["3354", "Dusty Rose Light", "E4A6AC"],["3733", "Dusty Rose", "E8879B"],["3731", "Dusty Rose Very Dark", "DA6783"],["3350", "Dusty Rose Ultra Dark", "BC4365"],["150", "Dusty Rose Ultra Very Dark", "AB0249"],["3689", "Mauve Light", "FBBFC2"],["3688", "Mauve Medium", "E7A9AC"],["3687", "Mauve", "C96B70"],["3803", "Mauve Dark", "AB3357"],["3685", "Mauve Very Dark", "881531"],["605", "Cranberry Very Light", "FFC0CD"],["604", "Cranberry Light", "FFB0BE"],["603", "Cranberry", "FFA4BE"],["602", "Cranberry Medium", "E24874"],["601", "Cranberry Dark", "D1286A"],["600", "Cranberry Very Dark", "CD2F63"],["3806", "Cyclamen Pink Light", "FF8CAE"],["3805", "Cyclamen Pink", "F3478B"],["3804", "Cyclamen Pink Dark", "E02876"],["3609", "Plum Ultra Light", "F4AED5"],["3608", "Plum Very Light", "EA9CC4"],["3607", "Plum Light", "C54989"],["718", "Plum", "9C2462"],["917", "Plum Medium", "9B1359"],["915", "Plum Dark", "820043"],["225", "Shell Pink Ultra Very Light", "FFDFD5"],["224", "Shell Pink Very Light", "EBB7AF"],["152", "Shell Pink Medium Light", "E2A099"],["223", "Shell Pink Light", "CC847C"],["3722", "Shell Pink Medium", "BC6C64"],["3721", "Shell Pink Dark", "A14B51"],["221", "Shell Pink Very Dark", "883E43"],["778", "Antique Mauve Very Light", "DFB3BB"],["3727", "Antique Mauve Light", "DBA9B2"],["316", "Antique Mauve Medium", "B7737F"],["3726", "Antique Mauve Dark", "9B5B66"],["315", "Antique Mauve Medium Dark", "814952"],["3802", "Antique Mauve Very Darkv", "714149"],["902", "Garnet Very Dark", "822637"],["3743", "Antique Violet Very Light", "D7CBD3"],["3042", "Antique Violet Light", "B79DA7"],["3041", "Antique Violet Medium", "956F7C"],["3740", "Antique Violet Dark", "785762"],["3836", "Grape Light", "BA91AA"],["3835", "Grape Medium", "946083"],["3834", "Grape Dark", "72375D"],["154", "Grape Very Dark", "572433"],["211", "Lavender Light", "E3CBE3"],["210", "Lavender Medium", "C39FC3"],["209", "Lavender Dark", "A37BA7"],["208", "Lavender Very Dark", "835B8B"],["3837", "Lavender Ultra Dark", "6C3A6E"],["327", "Violet Dark", "633666"],["153", "Violet Very Light", "E6CCD9"],["554", "Violet Light", "DBB3CB"],["553", "Violet", "A3638B"],["552", "Violet  Medium", "803A6B"],["550", "Violet Very Dark", "5C184E"],["3747", "Blue Violet Very Light", "D3D7ED"],["341", "Blue Violet Light", "B7BFDD"],["156", "Blue Violet Medium Light", "A3AED1"],["340", "Blue Violet Medium", "ADA7C7"],["155", "Blue Violet Medium Dark", "9891B6"],["3746", "Blue Violet Dark", "776B98"],["333", "Blue Violet Very Dark", "5C5478"],["157", "Cornflower Blue Very Light", "BBC3D9"],["794", "Cornflower Blue Light", "8F9CC1"],["793", "Cornflower Blue Medium", "707DA2"],["3807", "Cornflower Blue", "60678C"],["792", "Cornflower Blue Dark", "555B7B"],["158", "Cornflower Blue  Very Dark", "4C526E"],["791", "Cornflower Blue Very Dark", "464563"],["3840", "Lavender Blue Light", "B0C0DA"],["3839", "Lavender Blue Medium", "7B8EAB"],["3838", "Lavender Blue Dark", "5C7294"],["800", "Delft Blue Pale", "C0CCDE"],["809", "Delft Blue", "94A8C6"],["799", "Delft Blue Medium", "748EB6"],["798", "Delft Blue Dark", "466A8E"],["797", "Royal Blue", "13477D"],["796", "Royal Blue Dark", "11416D"],["820", "Royal Blue Very Dark", "0E365C"],["162", "Blue Ultra Very Light", "DBECF5"],["827", "Blue Very Light", "BDDDED"],["813", "Blue Light", "A1C2D7"],["826", "Blue Medium", "6B9EBF"],["825", "Blue Dark", "4781A5"],["824", "Blue Very Dark", "396987"],["996", "Electric Blue Medium", "30C2EC"],["3843", "Electric Blue", "14AAD0"],["995", "Electric Blue Dark", "2696B6"],["3846", "Turquoise Bright Light", "06E3E6"],["3845", "Turquoise Bright Medium", "04C4CA"],["3844", "Turquoise Bright Dark", "12AEBA"],["159", "Blue Gray Light", "C7CAD7"],["160", "Blue Gray Medium", "999FB7"],["161", "Blue Gray", "7880A4"],["3756", "Baby Blue Ultra Very Light", "EEFCFC"],["775", "Baby Blue Very Light", "D9EBF1"],["3841", "Baby Blue Pale", "CDDFED"],["3325", "Baby Blue Light", "B8D2E6"],["3755", "Baby Blue", "93B4CE"],["334", "Baby Blue Medium", "739FC1"],["322", "Baby Blue Dark", "5A8FB8"],["312", "Baby Blue Very Dark", "35668B"],["803", "Baby Blue Ultra Very Dark", "2C597C"],["336", "Navy Blue", "253B73"],["823", "Navy Blue Dark", "213063"],["939", "Navy Blue Very Dark", "1B2853"],["3753", "Antique Blue Ultra Very Light", "DBE2E9"],["3752", "Antique Blue Very Light", "C7D1DB"],["932", "Antique Blue Light", "A2B5C6"],["931", "Antique Blue Medium", "6A859E"],["930", "Antique Blue Dark", "455C71"],["3750", "Antique Blue Very Dark", "384C5E"],["828", "Sky Blue Very Light", "C5E8ED"],["3761", "Sky Blue Light", "ACD8E2"],["519", "Sky Blue", "7EB1C8"],["518", "Wedgewood Light", "4F93A7"],["3760", "Wedgewood Medium", "3E85A2"],["517", "Wedgewood Dark", "3B768F"],["3842", "Wedgewood Very Dark", "32667C"],["311", "Wedgewood Ultra Very Dark", "1C5066"],["747", "Peacock Blue Very Light", "E5FCFD"],["3766", "Peacock Blue Light", "99CFD9"],["807", "Peacock Blue", "64ABBA"],["806", "Peacock Blue Dark", "3D95A5"],["3765", "Peacock Blue Very Dark", "347F8C"],["3811", "Turquoise Very Light", "BCE3E6"],["598", "Turquoise Light", "90C3CC"],["597", "Turquoise", "5BA3B3"],["3810", "Turquoise Dark", "488E9A"],["3809", "Turquoise Vy Dark", "3F7C85"],["3808", "Turquoise Ultra Very Dark", "366970"],["928", "Gray Green Very Light", "DDE3E3"],["927", "Gray Green Light", "BDCBCB"],["926", "Gray Green Medium", "98AEAE"],["3768", "Gray Green Dark", "657F7F"],["924", "Gray Green Vy Dark", "566A6A"],["3849", "Teal Green Light", "52B3A4"],["3848", "Teal Green Medium", "559392"],["3847", "Teal Green Dark", "347D75"],["964", "Sea Green Light", "A9E2D8"],["959", "Sea Green Medium", "59C7B4"],["958", "Sea Green Dark", "3EB6A1"],["3812", "Sea Green Very Dark", "2F8C84"],["3851", "Green Bright Light", "49B3A1"],["943", "Green Bright Medium", "3D9384"],["3850", "Green Bright Dark", "378477"],["993", "Aquamarine Very Light", "90C0B4"],["992", "Aquamarine Light", "6FAE9F"],["3814", "Aquamarine", "508B7D"],["991", "Aquamarine Dark", "477B6E"],["966", "Jade Ultra Very Light", "B9D7C0"],["564", "Jade Very Light", "A7CDAF"],["563", "Jade Light", "8FC098"],["562", "Jade Medium", "53976A"],["505", "Jade Green", "338362"],["3817", "Celadon Green Light", "99C3AA"],["3816", "Celadon Green", "65A57D"],["163", "Celadon Green Medium", "4D8361"],["3815", "Celadon Green Dark", "477759"],["561", "Celadon Green VD", "2C6A45"],["504", "Blue Green Very Light", "C4DECC"],["3813", "Blue Green Light", "B2D4BD"],["503", "Blue Green Medium", "7BAC94"],["502", "Blue Green", "5B9071"],["501", "Blue Green Dark", "396F52"],["500", "Blue Green Very Dark", "044D33"],["955", "Nile Green Light", "A2D6AD"],["954", "Nile Green", "88BA91"],["913", "Nile Green Medium", "6DAB77"],["912", "Emerald Green Light", "1B9D6B"],["911", "Emerald Green Medium", "189065"],["910", "Emerald Green Dark", "187E56"],["909", "Emerald Green Very Dark", "156F49"],["3818", "Emerald Green Ultra Very Dark", "115A3B"],["369", "Pistachio Green Very Light", "D7EDCC"],["368", "Pistachio Green Light", "A6C298"],["320", "Pistachio Green Medium", "69885A"],["367", "Pistachio Green Dark", "617A52"],["319", "Pistachio Grn Very Dark", "205F2E"],["890", "Pistachio Grn Ultra Very Dark", "174923"],["164", "Forest Green Light", "C8D8B8"],["989", "Forest Green", "8DA675"],["988", "Forest Green Medium", "738B5B"],["987", "Forest Green Dark", "587141"],["986", "Forest Green Very Dark", "405230"],["772", "Yellow Green Very Light", "E4ECD4"],["3348", "Yellow Green Light", "CCD9B1"],["3347", "Yellow Green Medium", "71935C"],["3346", "Hunter Green", "406A3A"],["3345", "Hunter Green Dark", "1B5915"],["895", "Hunter Green Very Dark", "1B5300"],["704", "Chartreuse Bright", "9ECF34"],["703", "Chartreuse", "7BB547"],["702", "Kelly Green", "47A72F"],["701", "Green Light", "3F8F29"],["700", "Green Bright", "07731B"],["699", "Green", "056517"],["907", "Parrot Green Light", "C7E666"],["906", "Parrot Green Medium", "7FB335"],["905", "Parrot Green Dark", "628A28"],["904", "Parrot Green Very Dark", "557822"],["472", "Avocado Green Ultra Light", "D8E498"],["471", "Avocado Grn Very Light", "AEBF79"],["470", "Avocado Grn Light", "94AB4F"],["469", "Avocado Green", "72843C"],["937", "Avocado Green Medium", "627133"],["936", "Avocado Green Very Dark", "4C5826"],["935", "Avocado Green Dark", "424D21"],["934", "Avocado Grn Black", "313919"],["523", "Fern Green Light", "ABB197"],["3053", "Green Gray", "9CA482"],["3052", "Green Gray Medium", "889268"],["3051", "Green Gray Dark", "5F6648"],["524", "Fern Green Very Light", "C4CDAC"],["522", "Fern Green", "969E7E"],["520", "Fern Green Dark", "666D4F"],["3364", "Pine Green", "83975F"],["3363", "Pine Green Medium", "728256"],["3362", "Pine Green Dark", "5E6B47"],["165", "Moss Green Very Light", "EFF4A4"],["3819", "Moss Green Light", "E0E868"],["166", "Moss Green Medium Light", "C0C840"],["581", "Moss Green", "A7AE38"],["580", "Moss Green Dark", "888D33"],["734", "Olive Green Light", "C7C077"],["733", "Olive Green Medium", "BCB34C"],["732", "Olive Green", "948C36"],["731", "Olive Green Dark", "938B37"],["730", "Olive Green Very Dark", "827B30"],["3013", "Khaki Green Light", "B9B982"],["3012", "Khaki Green Medium", "A6A75D"],["3011", "Khaki Green Dark", "898A58"],["372", "Mustard Light", "CCB784"],["371", "Mustard", "BFA671"],["370", "Mustard Medium", "B89D64"],["834", "Golden Olive Very Light", "DBBE7F"],["833", "Golden Olive Light", "C8AB6C"],["832", "Golden Olive", "BD9B51"],["831", "Golden Olive Medium", "AA8F56"],["830", "Golden Olive Dark", "8D784B"],["829", "Golden Olive Very Dark", "7E6B42"],["613", "Drab Brown Very Light", "DCC4AA"],["612", "Drab Brown Light", "BC9A78"],["611", "Drab Brown", "967656"],["610", "Drab Brown Dark", "796047"],["3047", "Yellow Beige Light", "E7D6C1"],["3046", "Yellow Beige Medium", "D8BC9A"],["3045", "Yellow Beige Dark", "BC966A"],["167", "Yellow Beige Very Dark", "A77C49"],["746", "Off White", "FCFCEE"],["677", "Old Gold Very Light", "F5ECCB"],["422", "Hazelnut Brown Light", "C69F7B"],["3828", "Hazelnut Brown", "B78B61"],["420", "Hazelnut Brown Dark", "A07042"],["869", "Hazelnut Brown Very Dark", "835E39"],["728", "Topaz", "E4B468"],["783", "Topaz Medium", "CE9124"],["782", "Topaz Dark", "AE7720"],["781", "Topaz Very Dark", "A26D20"],["780", "Topaz Ultra Very Dark", "94631A"],["676", "Old Gold Light", "E5CE97"],["729", "Old Gold Medium", "D0A53E"],["680", "Old Gold Dark", "BC8D0E"],["3829", "Old Gold Vy Dark", "A98204"],["3822", "Straw Light", "F6DC98"],["3821", "Straw", "F3CE75"],["3820", "Straw Dark", "DFB65F"],["3852", "Straw Very Dark", "CD9D37"],["445", "Lemon Light", "FFFB8B"],["307", "Lemon", "FDED54"],["973", "Canary Bright", "FFE300"],["444", "Lemon Dark", "FFD600"],["3078", "Golden Yellow Very Light", "FDF9CD"],["727", "Topaz Very Light", "FFF1AF"],["726", "Topaz Light", "FDD755"],["725", "Topaz Medium Light", "FFC840"],["972", "Canary Deep", "FFB515"],["745", "Yellow Pale Light", "FFE9AD"],["744", "Yellow Pale", "FFE793"],["743", "Yellow Medium", "FED376"],["742", "Tangerine Light", "FFBF57"],["741", "Tangerine Medium", "FFA32B"],["740", "Tangerine", "FF8B00"],["970", "Pumpkin Light", "F78B13"],["971", "Pumpkin", "F67F00"],["947", "Burnt Orange", "FF7B4D"],["946", "Burnt Orange Medium", "EB6307"],["900", "Burnt Orange Dark", "D15807"],["967", "Apricot Very Light", "FFDED5"],["3824", "Apricot Light", "FECDC2"],["3341", "Apricot", "FCAB98"],["3340", "Apricot Medium", "FF836F"],["608", "Burnt Orange Bright", "FD5D35"],["606", "Orange Red Bright", "FA3203"],["951", "Tawny Light", "FFE2CF"],["3856", "Mahogany Ultra Very Light", "FFD3B5"],["722", "Orange Spice Light", "F7976F"],["721", "Orange Spice Medium", "F27842"],["720", "Orange Spice Dark", "E55C1F"],["3825", "Pumpkin Pale", "FDBD96"],["922", "Copper Light", "E27323"],["921", "Copper", "C66218"],["920", "Copper Medium", "AC5414"],["919", "Red Copper", "A64510"],["918", "Red Copper Dark", "82340A"],["3770", "Tawny Vy Light", "FFEEE3"],["945", "Tawny", "FBD5BB"],["402", "Mahogany Very Light", "F7A777"],["3776", "Mahogany Light", "CF7939"],["301", "Mahogany Medium", "B35F2B"],["400", "Mahogany Dark", "8F430F"],["300", "Mahogany Very Dark", "6F2F00"],["3823", "Yellow Ultra Pale", "FFFDE3"],["3855", "Autumn Gold Light", "FAD396"],["3854", "Autumn Gold Medium", "F2AF68"],["3853", "Autumn Gold Dark", "F29746"],["3827", "Golden Brown Pale", "F7BB77"],["977", "Golden Brown Light", "DC9C56"],["976", "Golden Brown Medium", "C28142"],["3826", "Golden Brown", "AD7239"],["975", "Golden Brown Dark", "914F12"],["948", "Peach Very Light", "FEE7DA"],["754", "Peach Light", "F7CBBF"],["3771", "Terra Cotta Ultra Very Light", "F4BBA9"],["758", "Terra Cotta Very Light", "EEAA9B"],["3778", "Terra Cotta Light", "D98978"],["356", "Terra Cotta Medium", "C56A5B"],["3830", "Terra Cotta", "B95544"],["355", "Terra Cotta Dark", "984436"],["3777", "Terra Cotta Very Dark", "863022"],["3779", "Rosewood Ultra Very Light", "F8CAC8"],["3859", "Rosewood Light", "BA8B7C"],["3858", "Rosewood Medium", "964A3F"],["3857", "Rosewood Dark", "68251A"],["3774", "Desert Sand Very Light", "F3E1D7"],["950", "Desert Sand Light", "EED3C4"],["3064", "Desert Sand", "C48E70"],["407", "Desert Sand Medium", "BB8161"],["3773", "Desert Sand Dark", "B67552"],["3772", "Desert Sand Very Dark", "A06C50"],["632", "Desert Sand Ultra Very Dark", "875539"],["453", "Shell Gray Light", "D7CECB"],["452", "Shell Gray Medium", "C0B3AE"],["451", "Shell Gray Dark", "917B73"],["3861", "Cocoa Light", "A68881"],["3860", "Cocoa", "7D5D57"],["779", "Cocoa Dark", "624B45"],["712", "Cream", "FFFBEF"],["739", "Tan Ultra Very Light", "F8E4C8"],["738", "Tan Very Light", "ECCC9E"],["437", "Tan Light", "E4BB8E"],["436", "Tan", "CB9051"],["435", "Brown Very Light", "B87748"],["434", "Brown Light", "985E33"],["433", "Brown Medium", "7A451F"],["801", "Coffee Brown Dark", "653919"],["898", "Coffee Brown Very Dark", "492A13"],["938", "Coffee Brown Ultra Dark", "361F0E"],["3371", "Black Brown", "1E1108"],["543", "Beige Brown Ultra Very Light", "F2E3CE"],["3864", "Mocha Beige Light", "CBB69C"],["3863", "Mocha Beige Medium", "A4835C"],["3862", "Mocha Beige Dark", "8A6E4E"],["3031", "Mocha Brown Very Dark", "4B3C2A"],["B5200", "Snow White", "FFFFFF"],["Blanc", "White", "FCFBF8"],["3865", "Winter White", "F9F7F1"],["Ecru", "Ecru", "F0EADA"],["822", "Beige Gray Light", "E7E2D3"],["644", "Beige Gray Medium", "DDD8CB"],["642", "Beige Gray Dark", "A49878"],["640", "Beige Gray Very Dark", "857B61"],["3787", "Brown Gray Dark", "625D50"],["3021", "Brown Gray Very Dark", "4F4B41"],["3024", "Brown Gray Very Light", "EBEAE7"],["3023", "Brown Gray Light", "B1AA97"],["3022", "Brown Gray Medium", "8E9078"],["535", "Ash Gray Very Light", "636458"],["3033", "Mocha Brown Very Light", "E3D8CC"],["3782", "Mocha Brown Light", "D2BCA6"],["3032", "Mocha Brown Medium", "B39F8B"],["3790", "Beige Gray Ultra Dark", "7F6A55"],["3781", "Mocha Brown Dark", "6B5743"],["3866", "Mocha Brown Ultra Very Light", "FAF6F0"],["842", "Beige Brown Very Light", "D1BAA1"],["841", "Beige Brown Light", "B69B7E"],["840", "Beige Brown Medium", "9A7C5C"],["839", "Beige Brown Dark", "675541"],["838", "Beige Brown Very Dark", "594937"],["3072", "Beaver Gray Very Light", "E6E8E8"],["648", "Beaver Gray Light", "BCB4AC"],["647", "Beaver Gray Medium", "B0A69C"],["646", "Beaver Gray Dark", "877D73"],["645", "Beaver Gray Very Dark", "6E655C"],["844", "Beaver Gray Ultra Dark", "484848"],["762", "Pearl Gray Very Light", "ECECEC"],["415", "Pearl Gray", "D3D3D6"],["318", "Steel Gray Light", "ABABAB"],["414", "Steel Gray Dark", "8C8C8C"],["168", "Pewter Very Light", "D1D1D1"],["169", "Pewter Light", "848484"],["317", "Pewter Gray", "6C6C6C"],["413", "Pewter Gray Dark", "565656"],["3799", "Pewter Gray Very Dark", "424242"],["310", "Black", "000000"],["01", "White Tin", "E3E3E6"],["02", "Tin", "D7D7D8"],["03", "Tin Medium", "B8B8BB"],["04", "Tin Dark", "AEAEB1"],["05", "Driftwood Light", "E3CCBE"],["06", "Driftwood Medium Light", "DCC6B8"],["07", "Driftwood", "8F7B6E"],["08", "Driftwood Dark", "6A5046"],["09", "Cocoa Very Dark", "55200E"],["10", "Tender Green Very Light", "EDFED9"],["11", "Tender Green Light", "E2EDB5"],["12", "Tender Green", "CDD99A"],["13", "Nile Green Medium Light", "BFF6E0"],["14", "Apple Green Pale", "D0FBB2"],["15", "Apple Green", "D1EDA4"],["16", "Chartreuse Light", "C9C258"],["17", "Yellow Plum Light", "E5E272"],["18", "Yellow Plum", "D9D56D"],["19", "Autumn Gold medium Light", "F7C95F"],["20", "Shrimp", "F7AF93"],["21", "Alizarin Light", "D79982"],["22", "Alizarin", "BC604E"],["23", "Apple Blossom", "EDE2ED"],["24", "White Lavender", "E0D7EE"],["25", "Lavender Ultra Light", "DAD2E9"],["26", "Lavender Pale", "D7CAE6"],["27", "White Violet", "F0EEF9"],["28", "Eggplant Medium Light", "9086A9"],["29", "Eggplant", "674076"],["30", "Blueberry Medium Light", "7D77A5"],["31", "Blueberry", "50518D"],["32", "Blueberry Dark", "4D2E8A"],["33", "Fuschia", "9C599E"],["34", "Fuschia Dark", "7D3064"],["35", "Fuschia Very Dark", "46052D"]];
+{
+const $=id=>document.getElementById(id);
+const SYMS='●■▲◆★✚✖♥♣♠○□△◇☆+×#%@&$=?ABCDEFGHJKLMNPRSTUVWXYZ23456789abdeghknqrtuy'.split('').filter(c=>c.trim());
+const EMPTY=255;
+// ---------- colour science ----------
+const lin=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
+function lab(r,g,b){
+  const R=lin(r),G=lin(g),B=lin(b);
+  let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;
+  const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  x=f(x);y=f(y);z=f(z);
+  return [116*y-16,500*(x-y),200*(y-z)];
+}
+function de2000(a,b){
+  const [L1,a1,b1]=a,[L2,a2,b2]=b,rad=Math.PI/180;
+  const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cm=(C1+C2)/2;
+  const G=.5*(1-Math.sqrt(Cm**7/(Cm**7+25**7)));
+  const ap1=a1*(1+G),ap2=a2*(1+G);
+  const Cp1=Math.hypot(ap1,b1),Cp2=Math.hypot(ap2,b2);
+  let h1=Math.atan2(b1,ap1)/rad;if(h1<0)h1+=360;
+  let h2=Math.atan2(b2,ap2)/rad;if(h2<0)h2+=360;
+  const dL=L2-L1,dC=Cp2-Cp1;
+  let dh=0;
+  if(Cp1*Cp2!==0){dh=h2-h1;if(dh>180)dh-=360;else if(dh<-180)dh+=360}
+  const dH=2*Math.sqrt(Cp1*Cp2)*Math.sin(dh*rad/2);
+  const Lm=(L1+L2)/2,Cpm=(Cp1+Cp2)/2;
+  let hm=h1+h2;
+  if(Cp1*Cp2!==0){hm=Math.abs(h1-h2)>180?(h1+h2+(h1+h2<360?360:-360))/2:(h1+h2)/2}
+  const T=1-.17*Math.cos((hm-30)*rad)+.24*Math.cos(2*hm*rad)+.32*Math.cos((3*hm+6)*rad)-.2*Math.cos((4*hm-63)*rad);
+  const dTh=30*Math.exp(-(((hm-275)/25)**2));
+  const Rc=2*Math.sqrt(Cpm**7/(Cpm**7+25**7));
+  const Sl=1+.015*(Lm-50)**2/Math.sqrt(20+(Lm-50)**2),Sc=1+.045*Cpm,Sh=1+.015*Cpm*T;
+  const Rt=-Math.sin(2*dTh*rad)*Rc;
+  return Math.sqrt((dL/Sl)**2+(dC/Sc)**2+(dH/Sh)**2+Rt*(dC/Sc)*(dH/Sh));
+}
+const hexRgb=h=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+const THREADS=DMC.map(([code,name,hex])=>{const rgb=hexRgb(hex);return {code,name,hex,rgb,lab:lab(...rgb)}});
+const BYCODE=new Map(THREADS.map(t=>[t.code.toUpperCase(),t]));
+function nearestThread(L){let best=null,bd=1e9;for(const t of THREADS){const d=de2000(L,t.lab);if(d<bd){bd=d;best=t}}return best}
+// palette entry helpers: {code,name,hex,sym} plus derived fields
+function decorate(p){const rgb=hexRgb(p.hex),L=lab(...rgb);const tint=rgb.map(v=>Math.round(v*.5+255*.5));
+  return Object.assign(p,{rgb,lab:L,dark:L[0]<55,tint:'rgb('+tint.join(',')+')',tintRgb:tint,tintDark:lab(...tint)[0]<50})}
+const freeSym=pal=>SYMS.find(s=>!pal.some(p=>p.sym===s))||'?';
+
+// ---------- utils ----------
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',4000)}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)}
+function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function pack(u8){
+  if(window.CompressionStream){try{const buf=await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return 'z'+b64(new Uint8Array(buf))}catch(e){}}
+  return 'r'+b64(u8);
+}
+async function unpack(s){
+  if(!s)return new Uint8Array(0);
+  const u=unb64(s.slice(1));if(s[0]==='r')return u;
+  return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+}
+const bitsPack=a=>{const o=new Uint8Array(Math.ceil(a.length/8));for(let i=0;i<a.length;i++)if(a[i])o[i>>3]|=1<<(i&7);return o};
+const bitsUnpack=(u,n)=>{const a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=(u[i>>3]>>(i&7))&1;return a};
+const cmOf=(st,ct)=>(st/ct*2.54);
+const fmt1=v=>v.toFixed(1).replace('.',',');
+const dateRu=t=>t?new Date(t).toLocaleDateString('ru',{day:'numeric',month:'long'}):'';
+
+// ---------- modal ----------
+function ask({title,text='',input=null,colors=null,ok='OK',danger=false,cancel=true}){
+  return new Promise(res=>{
+    $('mT').textContent=title;$('mX').textContent=text;$('mX').hidden=!text;
+    const I=$('mI');I.hidden=input===null;I.value=input||'';
+    const C=$('mC');C.hidden=!colors;let col=colors?colors[0]:null;
+    if(colors){C.innerHTML=colors.map((c,i)=>`<button type="button" style="background:${c}" aria-label="Цвет ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+      [...C.children].forEach((b,i)=>b.onclick=()=>{col=colors[i];[...C.children].forEach((x,j)=>x.setAttribute('aria-pressed',i===j))})}
+    $('mOk').textContent=ok;$('mOk').style.background=danger?'#a3122a':'';$('mNo').hidden=!cancel;
+    $('modal').classList.add('on');(input!==null?I:$('mOk')).focus();
+    const done=v=>{$('modal').classList.remove('on');$('mOk').onclick=$('mNo').onclick=I.onkeydown=null;res(v)};
+    $('mOk').onclick=()=>done(input!==null?{text:I.value.trim(),color:col}:true);
+    $('mNo').onclick=()=>done(null);
+    I.onkeydown=e=>{if(e.key==='Enter')$('mOk').click();if(e.key==='Escape')done(null)};
+  });
+}
+$('modal').addEventListener('keydown',e=>{if(e.key==='Escape')$('mNo').click()});
+
+// ---------- storage: Firebase Firestore under a secret family key (offline queue in IndexedDB), else this browser ----------
+const FB=window.KRESTIK_FIREBASE||null;
+const Fam={key:null,
+  read(){const m=(location.hash||'').match(/[#&]k=([A-Za-z0-9]{20,64})/);
+    if(m){this.set(m[1]);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}return}
+    try{this.key=localStorage.getItem('krestik-family')}catch(e){}},
+  set(k){this.key=k;try{localStorage.setItem('krestik-family',k)}catch(e){}},
+  parse(t){t=(t||'').trim();const m=t.match(/k=([A-Za-z0-9]{20,64})/)||t.match(/^([A-Za-z0-9]{20,64})$/);return m?m[1]:null},
+  make(){const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',a=crypto.getRandomValues(new Uint32Array(24));return [...a].map(x=>c[x%c.length]).join('')},
+  link(){return location.origin+location.pathname+'#k='+this.key}};
+const Store={db:null,f:null,kind:'local',pending:0,queued:0,q:{},
+  async init(){
+    if(FB&&FB.apiKey&&Fam.key){try{const f=await import('./firebase.js'),app=f.initializeApp(FB);let fs;
+        try{fs=f.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})})}
+        catch(e){fs=f.initializeFirestore(app,{ignoreUndefinedProperties:true})}
+        if(FB.emulator)f.connectFirestoreEmulator(fs,FB.emulator.host,FB.emulator.port);
+        this.f=f;this.db=fs}catch(e){console.error(e);this.db=null}}
+    this.kind=this.db?'cloud':'local';this.status();
+    addEventListener('online',()=>this.status());addEventListener('offline',()=>this.status());
+  },
+  ref(path){return this.f.doc(this.db,'f/'+Fam.key+'/'+path)},
+  status(err){const s=$('sync'),off=this.kind==='cloud'&&(this.queued>0||!navigator.onLine);s.className='sync'+(this.kind==='local'||off?' local':'')+(this.pending?' busy':'');
+    $('syncT').textContent=err||(this.pending?'Сохраняю…':this.kind!=='cloud'?'Только на этом устройстве':off?'Сохранено на устройстве, отправлю при связи':'Сохраняется в облаке')},
+  async get(path){
+    if(this.db){const s=await this.f.getDoc(this.ref(path));return s.exists()?{...s.data()}:null}
+    try{const v=localStorage.getItem('krestik:'+path);return v?JSON.parse(v):null}catch(e){return null}
+  },
+  async list(col,field,val){
+    if(this.db){const f=this.f;let q=f.collection(this.db,'f',Fam.key,col);if(field)q=f.query(q,f.where(field,'==',val));const s=await f.getDocs(q);return s.docs.map(d=>({...d.data(),id:d.id}))}
+    const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('krestik:'+col+'/')){const v=JSON.parse(localStorage.getItem(k));if(!field||v[field]===val)out.push({...v,id:k.split('/').pop()})}}}catch(e){}
+    return out;
+  },
+  put(path,obj){const q=this.q[path]||(this.q[path]={busy:false,next:null});q.next=obj;if(!q.busy)this.flush(path);return new Promise(r=>(q.waiters||(q.waiters=[])).push(r))},
+  async flush(path){const q=this.q[path];q.busy=true;this.pending++;this.status();let ok=true;
+    while(q.next){const o=q.next;q.next=null;
+      try{await this.raw(path,o)}catch(e){ok=false;this.fail(e)}}
+    q.busy=false;this.pending--;this.status();(q.waiters||[]).splice(0).forEach(r=>r(ok))},
+  // Firestore keeps writes in its local cache and sends them when the network is back:
+  // wait for the server a few seconds, then carry on and let the write finish in the background.
+  seq:0,acked:0,late:new Set(),
+  settle(){for(const n of this.late)if(n<=this.acked)this.late.delete(n);this.queued=this.late.size;this.status()},
+  cloud(p){const n=++this.seq;let late=false;
+    // writes are acknowledged in order, so a later acknowledgement covers every earlier one
+    const w=p.then(()=>{this.acked=Math.max(this.acked,n);if(this.late.size)this.settle()},e=>{if(late){this.late.delete(n);this.settle();this.fail(e)}throw e});
+    return Promise.race([w,new Promise(r=>setTimeout(()=>{late=true;this.late.add(n);this.settle();this.watch();r()},5000))])},
+  watch(){if(this.wT)return;this.wT=setInterval(async()=>{if(!this.late.size){clearInterval(this.wT);this.wT=null;return}
+      if(!navigator.onLine)return;const top=this.seq;
+      try{await Promise.race([this.f.waitForPendingWrites(this.db),new Promise((_,j)=>setTimeout(j,8000))]);this.acked=Math.max(this.acked,top);this.settle()}catch(e){}},10000)},
+  async raw(path,o){
+    if(this.db)return this.cloud(this.f.setDoc(this.ref(path),o));
+    localStorage.setItem('krestik:'+path,JSON.stringify(o));
+  },
+  fail(e){const c=e&&e.code;
+    const m=c==='permission-denied'?'Облако отказало в доступе. Проверьте семейную ссылку.':c==='resource-exhausted'?'Облако на сегодня перегружено или закончилось место. Попробуйте позже.':c==='invalid-argument'&&this.db?'Схема слишком большая для облака. Уменьшите размер или число цветов.':e&&e.name==='QuotaExceededError'?'В браузере закончилось место. Удалите старые проекты или сохраните резервные копии.':'Не удалось сохранить: '+(e&&(e.message||e.code)||'ошибка');
+    toast(m);this.status('Ошибка сохранения')},
+  async del(path){if(this.db){try{await this.cloud(this.f.deleteDoc(this.ref(path)))}catch(e){this.fail(e)}}else try{localStorage.removeItem('krestik:'+path)}catch(e){}}
+};
+
+// ---------- downloads ----------
+const dlP=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function save(name,data,zipInner){
+  const d=await dlP;
+  if(d){
+    try{
+      if(zipInner){data=zip(zipInner,typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(await data.arrayBuffer()));name=name.replace(/\.[^.]+$/,'.zip')}
+      await d.save({filename:name,data});toast('Сохранено: '+name);
+    }catch(e){if(e&&e.code!=='declined')toast('Не удалось сохранить: '+(e.message||e.code))}
+    return;
+  }
+  const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zip(name,bytes){
+  let crc=-1;for(const b of bytes)crc=CRC[(crc^b)&255]^(crc>>>8);crc=(crc^-1)>>>0;
+  const nm=new TextEncoder().encode(name),sz=bytes.length;
+  const w=(len,arr)=>{const v=new DataView(new ArrayBuffer(len));arr.forEach(([o,x,l])=>l===4?v.setUint32(o,x,true):v.setUint16(o,x,true));return v};
+  const lh=w(30,[[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,sz,4],[22,sz,4],[26,nm.length,2],[28,0,2]]);
+  const cd=w(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,sz,4],[24,sz,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,0,4]]);
+  const end=w(22,[[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,30+nm.length+sz,4],[20,0,2]]);
+  return new Blob([lh,nm,bytes,cd,nm,end]);
+}
+
+// ---------- pattern model ----------
+// pat: {id,profileId,name,W,H,ct,pal:[{code,name,hex,sym}],cells:Uint8Array,done:Uint8Array,bs:[[x1,y1,x2,y2,pi]] (half-cell units), created,updated}
+function stats(p){const n=p.pal.length,tot=new Array(n).fill(0),dn=new Array(n).fill(0),bsl=new Array(n).fill(0);let T=0,D=0;
+  for(let i=0;i<p.cells.length;i++){const v=p.cells[i];if(v===EMPTY)continue;tot[v]++;T++;if(p.done[i]){dn[v]++;D++}}
+  for(const s of p.bs)bsl[s[4]]+=Math.hypot(s[2]-s[0],s[3]-s[1])/2;
+  return {tot,dn,bsl,T,D};
+}
+const perSkein=ct=>Math.round(1800*ct/14);
+function thumbOf(p){const c=document.createElement('canvas');c.width=p.W;c.height=p.H;const g=c.getContext('2d'),im=g.createImageData(p.W,p.H);
+  for(let i=0;i<p.cells.length;i++){const v=p.cells[i],o=i*4;if(v===EMPTY){im.data[o+3]=0;continue}const r=p.pal[v].rgb;im.data[o]=r[0];im.data[o+1]=r[1];im.data[o+2]=r[2];im.data[o+3]=255}
+  g.putImageData(im,0,0);const s=Math.min(1,160/Math.max(p.W,p.H));
+  const t=document.createElement('canvas');t.width=Math.max(1,Math.round(p.W*s));t.height=Math.max(1,Math.round(p.H*s));const tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(c,0,0,t.width,t.height);
+  return t.toDataURL('image/png');
+}
+function metaOf(p,st){return {profileId:p.profileId,name:p.name,W:p.W,H:p.H,ct:p.ct,nc:p.pal.length,total:st.T,doneN:st.D,thumb:p.thumb||'',created:p.created,updated:Date.now()}}
+async function patDoc(p){const bs=new Uint8Array(new Int16Array(p.bs.flat()).buffer);
+  return {v:1,W:p.W,H:p.H,ct:p.ct,pal:p.pal.map(({code,name,hex,sym})=>({code,name,hex,sym})),cells:await pack(p.cells),bs:await pack(bs)}}
+async function progDoc(p){return {done:await pack(bitsPack(p.done)),updated:Date.now()}}
+async function readPat(d,prog){
+  const cells=await unpack(d.cells),bsr=await unpack(d.bs||'');const flat=new Int16Array(bsr.buffer,bsr.byteOffset,bsr.byteLength>>1),bs=[];
+  for(let i=0;i+4<flat.length;i+=5)bs.push([flat[i],flat[i+1],flat[i+2],flat[i+3],flat[i+4]]);
+  const done=prog&&prog.done?bitsUnpack(await unpack(prog.done),d.W*d.H):new Uint8Array(d.W*d.H);
+  return {W:d.W,H:d.H,ct:d.ct||14,pal:d.pal.map(x=>decorate({...x})),cells,done,bs};
+}
+
+// ---------- viewer: pannable, zoomable chart on a canvas ----------
+class Viewer{
+  constructor(cv){this.cv=cv;this.g=cv.getContext('2d');this.p=null;this.z=10;this.ox=0;this.oy=0;this.mode='sym';this.hl=-1;this.tool='pan';this.h=null;this.P=new Map();this.bmpDirty=true;this.anchor=null;this.hover=null;
+    new ResizeObserver(()=>this.resize()).observe(cv.parentElement);
+    cv.addEventListener('pointerdown',e=>this.down(e));cv.addEventListener('pointermove',e=>this.move(e));
+    ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>this.up(e)));
+    cv.addEventListener('pointerleave',()=>{this.hover=null;this.req()});
+    cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();this.zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)))},{passive:false});
+    cv.addEventListener('contextmenu',e=>e.preventDefault());}
+  resize(){const r=this.cv.parentElement.getBoundingClientRect();if(!r.width)return;const first=!this.w;this.w=r.width;this.h2=r.height;const d=Math.min(2,devicePixelRatio||1);this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.dpr=d;if(first||this.needFit)this.fit();this.req()}
+  set(p,fit){this.p=p;this.bmpDirty=true;if(fit)this.fit();this.req()}
+  fit(){if(!this.p||!this.w){this.needFit=true;return}this.needFit=false;const pad=30;this.z=Math.max(.5,Math.min(40,Math.min((this.w-pad*2)/this.p.W,(this.h2-pad*2)/this.p.H)));this.ox=(this.w-this.p.W*this.z)/2;this.oy=(this.h2-this.p.H*this.z)/2;this.req()}
+  zoomAt(x,y,f){const z=Math.max(.5,Math.min(60,this.z*f));const wx=(x-this.ox)/this.z,wy=(y-this.oy)/this.z;this.z=z;this.ox=x-wx*z;this.oy=y-wy*z;this.req()}
+  zoomBy(f){this.zoomAt(this.w/2,this.h2/2,f)}
+  req(){if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=0;this.draw()})}
+  dirty(){this.bmpDirty=true;this.req()}
+  pt(e){const r=this.cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+  world(q){return {x:(q.x-this.ox)/this.z,y:(q.y-this.oy)/this.z}}
+  down(e){const q=this.pt(e);this.cv.setPointerCapture(e.pointerId);this.P.set(e.pointerId,q);
+    if(this.P.size===2){if(this.stroke){this.h&&this.h.cancel&&this.h.cancel(Date.now()-this.stroke.t<350);this.stroke=null}
+      const [a,b]=[...this.P.values()];this.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,z:this.z,ox:this.ox,oy:this.oy};this.drag=null;return}
+    if(this.P.size>2)return;
+    if(e.button===1||e.button===2||this.tool==='pan'||spaceDown||!this.h){this.drag={x:q.x,y:q.y,ox:this.ox,oy:this.oy};this.cv.style.cursor='grabbing';return}
+    this.stroke={t:Date.now()};this.h.down(this.world(q))}
+  move(e){const q=this.pt(e);if(this.P.has(e.pointerId))this.P.set(e.pointerId,q);
+    if(this.pinch&&this.P.size>=2){const [a,b]=[...this.P.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,pp=this.pinch;
+      const z=Math.max(.5,Math.min(60,pp.z*d/pp.d)),wx=(pp.cx-pp.ox)/pp.z,wy=(pp.cy-pp.oy)/pp.z;this.z=z;this.ox=cx-wx*z;this.oy=cy-wy*z;this.req();return}
+    if(this.drag){this.ox=this.drag.ox+q.x-this.drag.x;this.oy=this.drag.oy+q.y-this.drag.y;this.req();return}
+    if(this.stroke){this.h.move(this.world(q));return}
+    if(this.tool==='bs'||this.tool==='bsdel'){this.hover=this.world(q);this.req()}}
+  up(e){this.P.delete(e.pointerId);if(this.P.size<2)this.pinch=null;
+    if(this.drag&&this.P.size===0){const q=this.pt(e),moved=Math.hypot(q.x-this.drag.x,q.y-this.drag.y)>8,now=Date.now();
+      if(!moved&&this.lastTap&&now-this.lastTap.t<320&&Math.hypot(q.x-this.lastTap.x,q.y-this.lastTap.y)<30){this.zoomAt(q.x,q.y,this.z<14?2.2:1/2.2);this.lastTap=null}
+      else this.lastTap=moved?null:{t:now,x:q.x,y:q.y}}
+    if(this.P.size===0){this.drag=null;this.cv.style.cursor='';if(this.stroke){this.stroke=null;this.h.up()}}}
+  colorOf(v,i,mode){const c=this.p.pal[v];const done=this.p.done[i];
+    if(mode==='real')return c.rgb;if(done)return c.rgb;return mode==='bw'?[255,255,255]:c.tintRgb}
+  buildBmp(){const p=this.p;if(!this.bmp||this.bmp.width!==p.W||this.bmp.height!==p.H){this.bmp=document.createElement('canvas');this.bmp.width=p.W;this.bmp.height=p.H}
+    const g=this.bmp.getContext('2d'),im=g.createImageData(p.W,p.H),m=this.mode==='real'?'real':'solid';
+    for(let i=0;i<p.cells.length;i++){const v=p.cells[i],o=i*4;if(v===EMPTY)continue;
+      let c=this.mode==='sym'||this.mode==='bw'?(p.done[i]?p.pal[v].rgb:p.pal[v].tintRgb):p.pal[v].rgb;
+      if(this.mode==='bw'&&!p.done[i])c=[236,236,236];
+      im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=this.hl>=0&&v!==this.hl?45:255}
+    g.putImageData(im,0,0);this.bmpDirty=false}
+  draw(){const g=this.g,p=this.p,d=this.dpr||1;g.setTransform(d,0,0,d,0,0);
+    const real=this.mode==='real';g.fillStyle=real?'#f4efe4':'#e9ebf1';g.fillRect(0,0,this.w,this.h2);if(!p)return;
+    const z=this.z,ox=this.ox,oy=this.oy;
+    g.fillStyle=real?'#f7f3ea':'#ffffff';g.fillRect(ox,oy,p.W*z,p.H*z);
+    const x0=Math.max(0,Math.floor(-ox/z)),x1=Math.min(p.W,Math.ceil((this.w-ox)/z)),y0=Math.max(0,Math.floor(-oy/z)),y1=Math.min(p.H,Math.ceil((this.h2-oy)/z));
+    if(z<6||((x1-x0)*(y1-y0)>70000&&!this.full)){if(this.bmpDirty)this.buildBmp();g.imageSmoothingEnabled=false;g.drawImage(this.bmp,ox,oy,p.W*z,p.H*z)}
+    else{const hl=this.hl,sym=z>=10&&!real;g.textAlign='center';g.textBaseline='middle';g.font=`700 ${Math.round(z*.68)}px Arial,"Segoe UI Symbol",sans-serif`;
+      if(real){g.lineCap='round';g.lineWidth=z*.3}
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*p.W+x,v=p.cells[i];if(v===EMPTY)continue;const c=p.pal[v],X=ox+x*z,Y=oy+y*z,dn=p.done[i];
+        g.globalAlpha=hl>=0&&v!==hl?.16:1;
+        if(real){g.strokeStyle='#'+c.hex;g.beginPath();g.moveTo(X+z*.18,Y+z*.82);g.lineTo(X+z*.82,Y+z*.18);g.moveTo(X+z*.18,Y+z*.18);g.lineTo(X+z*.82,Y+z*.82);g.stroke();continue}
+        if(dn){g.fillStyle='#'+c.hex;g.fillRect(X,Y,z,z);if(z>=10){g.strokeStyle=c.dark?'rgba(255,255,255,.35)':'rgba(0,0,0,.22)';g.lineWidth=1;g.beginPath();g.moveTo(X+z*.25,Y+z*.75);g.lineTo(X+z*.75,Y+z*.25);g.moveTo(X+z*.25,Y+z*.25);g.lineTo(X+z*.75,Y+z*.75);g.stroke()}continue}
+        if(this.mode==='sym'){g.fillStyle=c.tint;g.fillRect(X,Y,z,z);g.fillStyle=c.tintDark?'#fff':'#000'}else g.fillStyle='#000';
+        if(sym)g.fillText(c.sym,X+z/2,Y+z/2+1)}
+      g.globalAlpha=1;
+      if(!real){g.beginPath();g.strokeStyle='#c3c7d2';g.lineWidth=.6;
+        for(let x=x0;x<=x1;x++)if(x%10){g.moveTo(ox+x*z,oy+y0*z);g.lineTo(ox+x*z,oy+y1*z)}
+        for(let y=y0;y<=y1;y++)if(y%10){g.moveTo(ox+x0*z,oy+y*z);g.lineTo(ox+x1*z,oy+y*z)}g.stroke()}}
+    if(!real&&z>=2.5){g.beginPath();g.strokeStyle='#30333d';g.lineWidth=z>=6?1.4:.8;
+      for(let x=0;x<=p.W;x+=10){g.moveTo(ox+x*z,oy);g.lineTo(ox+x*z,oy+p.H*z)}for(let y=0;y<=p.H;y+=10){g.moveTo(ox,oy+y*z);g.lineTo(ox+p.W*z,oy+y*z)}
+      g.moveTo(ox+p.W*z,oy);g.lineTo(ox+p.W*z,oy+p.H*z);g.moveTo(ox,oy+p.H*z);g.lineTo(ox+p.W*z,oy+p.H*z);g.stroke()}
+    // backstitch
+    if(p.bs.length){g.lineCap='round';const lw=Math.max(1.5,z*.2);
+      for(const s of p.bs){const c=p.pal[s[4]];if(!c)continue;g.globalAlpha=this.hl>=0&&s[4]!==this.hl?.25:1;
+        const ax=ox+s[0]/2*z,ay=oy+s[1]/2*z,bx=ox+s[2]/2*z,by=oy+s[3]/2*z;
+        if(!real){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=lw+2;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}
+        g.strokeStyle='#'+c.hex;g.lineWidth=lw;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()}g.globalAlpha=1}
+    // backstitch tool helpers
+    if(this.tool==='bs'&&this.hover){const hx=Math.round(this.hover.x),hy=Math.round(this.hover.y);
+      if(this.anchor){g.strokeStyle='#d7263d';g.setLineDash([6,4]);g.lineWidth=2;g.beginPath();g.moveTo(ox+this.anchor[0]/2*z,oy+this.anchor[1]/2*z);g.lineTo(ox+hx*z,oy+hy*z);g.stroke();g.setLineDash([])}
+      g.fillStyle='#d7263d';g.beginPath();g.arc(ox+hx*z,oy+hy*z,4,0,7);g.fill()}
+    if(this.anchor){g.fillStyle='#d7263d';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(ox+this.anchor[0]/2*z,oy+this.anchor[1]/2*z,6,0,7);g.fill();g.stroke()}
+    // rulers
+    if(z>=4&&!real){g.fillStyle='rgba(233,235,241,.92)';g.fillRect(0,0,this.w,18);g.fillRect(0,0,26,this.h2);g.fillStyle='#30333d';g.font='500 11px Rubik,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+      const step=z>=8?10:20;
+      for(let x=step;x<=p.W;x+=step){const X=ox+x*z;if(X>30&&X<this.w)g.fillText(x,X,9)}
+      for(let y=step;y<=p.H;y+=step){const Y=oy+y*z;if(Y>22&&Y<this.h2)g.fillText(y,13,Y)}
+      g.fillStyle='#d7263d';const cx=ox+p.W/2*z,cy=oy+p.H/2*z;
+      if(cx>26){g.beginPath();g.moveTo(cx-5,12);g.lineTo(cx+5,12);g.lineTo(cx,18);g.fill()}
+      if(cy>18){g.beginPath();g.moveTo(20,cy-5);g.lineTo(20,cy+5);g.lineTo(26,cy);g.fill()}}
+  }
+}
+let spaceDown=false;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){spaceDown=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
+
+// ---------- picture -> pattern ----------
+function samplePic(){
+  const c=document.createElement('canvas');c.width=400;c.height=300;const g=c.getContext('2d');
+  let gr=g.createLinearGradient(0,0,0,200);gr.addColorStop(0,'#5aa9e6');gr.addColorStop(1,'#cfe9f7');g.fillStyle=gr;g.fillRect(0,0,400,300);
+  g.fillStyle='#ffd23f';g.beginPath();g.arc(320,70,38,0,7);g.fill();
+  g.fillStyle='#7bb661';g.beginPath();g.ellipse(110,300,260,120,0,0,7);g.fill();
+  g.fillStyle='#3e8e41';g.beginPath();g.ellipse(340,310,200,110,0,0,7);g.fill();
+  g.fillStyle='#6b4226';g.fillRect(232,150,18,70);
+  g.fillStyle='#2d6a2e';g.beginPath();g.arc(241,140,42,0,7);g.fill();
+  g.fillStyle='#c0392b';[[225,125],[258,135],[240,160],[220,150]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,7,0,7);g.fill()});
+  g.fillStyle='#f4f1ea';g.fillRect(60,170,90,70);g.fillStyle='#a63d40';g.beginPath();g.moveTo(50,172);g.lineTo(105,125);g.lineTo(160,172);g.fill();
+  g.fillStyle='#4a6fa5';g.fillRect(78,190,22,22);g.fillStyle='#6b4226';g.fillRect(115,200,20,40);
+  g.fillStyle='#fff';[[60,60],[90,52],[120,62]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,20,0,7);g.fill()});
+  return c;
+}
+// working copy of the picture, at most 1400 px on the long side
+function workCanvas(img){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,s=Math.min(1,1400/Math.max(iw,ih));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(iw*s));c.height=Math.max(1,Math.round(ih*s));const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);return c}
+function sharpen(px,w,h,amt,ch){ // px: Float32 or Uint8 with ch channels (rgb at 0..2)
+  if(amt<=0)return;const src=Float32Array.from(px);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*ch;
+    for(let c=0;c<3;c++){let s=0,n=0;for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;s+=src[(yy*w+xx)*ch+c];n++}}
+      const v=src[i+c]+amt*(src[i+c]-s/n);px[i+c]=v<0?0:v>255?255:v}}
+}
+function adjusted(work,A){
+  const c=document.createElement('canvas');c.width=work.width;c.height=work.height;const g=c.getContext('2d');g.drawImage(work,0,0);
+  if(!A.br&&!A.co&&!A.sa&&!A.te&&!A.sh)return c;
+  const im=g.getImageData(0,0,c.width,c.height),d=im.data;
+  const cc=A.co*2.2,cf=(259*(cc+255))/(255*(259-cc)),br=A.br*1.1,sat=1+A.sa/100,te=A.te*.45;
+  for(let i=0;i<d.length;i+=4){let r=d[i],gg=d[i+1],b=d[i+2];
+    r=(r-128)*cf+128+br;gg=(gg-128)*cf+128+br;b=(b-128)*cf+128+br;
+    r+=te;gg+=te*.25;b-=te;
+    const y=.299*r+.587*gg+.114*b;r=y+(r-y)*sat;gg=y+(gg-y)*sat;b=y+(b-y)*sat;
+    d[i]=r;d[i+1]=gg;d[i+2]=b}
+  if(A.sh&&c.width*c.height<=2.2e6)sharpen(d,c.width,c.height,A.sh/100*1.4,4);
+  g.putImageData(im,0,0);return c;
+}
+function downsample(img,W,H){
+  const cw=img.width,chh=img.height,d=img.getContext('2d').getImageData(0,0,cw,chh).data;
+  const out=new Float32Array(W*H*3),alpha=new Uint8Array(W*H);
+  for(let y=0;y<H;y++){const y0=Math.floor(y*chh/H),y1=Math.max(y0+1,Math.floor((y+1)*chh/H));
+    for(let x=0;x<W;x++){const x0=Math.floor(x*cw/W),x1=Math.max(x0+1,Math.floor((x+1)*cw/W));
+      let r=0,gg=0,b=0,a=0,n=0;
+      for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++){const i=(yy*cw+xx)*4,al=d[i+3];r+=d[i]*al;gg+=d[i+1]*al;b+=d[i+2]*al;a+=al;n++}
+      const i=y*W+x;alpha[i]=a/n>=128?1:0;
+      if(a>0){out[i*3]=r/a;out[i*3+1]=gg/a;out[i*3+2]=b/a}}}
+  return {rgb:out,alpha};
+}
+function kmeans(pts,K){
+  const n=pts.length;if(!n)return [];K=Math.min(K,n);
+  let seed=12345;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const C=[pts[Math.floor(rnd()*n)].slice()],dist=new Float64Array(n).fill(1e18);
+  const d2=(p,c)=>(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;
+  while(C.length<K){let sum=0;const last=C[C.length-1];
+    for(let i=0;i<n;i++){const d=d2(pts[i],last);if(d<dist[i])dist[i]=d;sum+=dist[i]}
+    if(sum===0)break;let r=rnd()*sum,j=0;for(;j<n-1;j++){r-=dist[j];if(r<=0)break}C.push(pts[j].slice())}
+  for(let it=0;it<14;it++){const acc=C.map(()=>[0,0,0,0]);
+    for(let i=0;i<n;i++){let bi=0,bd=1e18;for(let c=0;c<C.length;c++){const d=d2(pts[i],C[c]);if(d<bd){bd=d;bi=c}}const a=acc[bi];a[0]+=pts[i][0];a[1]+=pts[i][1];a[2]+=pts[i][2];a[3]++}
+    C.forEach((c,i)=>{const a=acc[i];if(a[3]){c[0]=a[0]/a[3];c[1]=a[1]/a[3];c[2]=a[2]/a[3]}})}
+  return C;
+}
+function convert(img,o){
+  const {W,H}=o,{rgb,alpha}=downsample(img,W,H);
+  if(o.sh)sharpen(rgb,W,H,o.sh/100*.9,3);
+  const N=W*H,L=new Array(N);
+  for(let i=0;i<N;i++)L[i]=lab(rgb[i*3],rgb[i*3+1],rgb[i*3+2]);
+  const idx=[];for(let i=0;i<N;i++)if(alpha[i])idx.push(i);
+  const step=Math.max(1,Math.floor(idx.length/25000)),pts=[];for(let j=0;j<idx.length;j+=step)pts.push(L[idx[j]]);
+  const cents=kmeans(pts,o.k),pal=[],used=new Set();
+  for(const c of cents){const t=nearestThread(c);if(!used.has(t)){used.add(t);pal.push(t)}}
+  const cache=new Map();
+  const near=l=>{const key=Math.round(l[0]*2)+','+Math.round(l[1]*2)+','+Math.round(l[2]*2);let v=cache.get(key);if(v===undefined){let bd=1e9;v=0;for(let p=0;p<pal.length;p++){const d=de2000(l,pal[p].lab);if(d<bd){bd=d;v=p}}cache.set(key,v)}return v};
+  const grid=new Int16Array(N).fill(-1);
+  if(o.dith){const err=L.map(l=>l.slice());
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!alpha[i])continue;
+      const p=near(err[i]);grid[i]=p;const t=pal[p].lab,e=[err[i][0]-t[0],err[i][1]-t[1],err[i][2]-t[2]];
+      const push=(xx,yy,f)=>{if(xx<0||xx>=W||yy>=H)return;const j=yy*W+xx;if(!alpha[j])return;for(let c=0;c<3;c++)err[j][c]+=e[c]*f*.75};
+      push(x+1,y,7/16);push(x-1,y+1,3/16);push(x,y+1,5/16);push(x+1,y+1,1/16)}
+  }else for(let i=0;i<N;i++)if(alpha[i])grid[i]=near(L[i]);
+  if(o.clean)for(let pass=0;pass<2;pass++){const g2=grid.slice();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,v=grid[i];if(v<0)continue;const nb=[];
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;nb.push(grid[yy*W+xx])}
+      if(nb.some(n=>n===v))continue;const cnt={};let best=v,bc=0;for(const n of nb)if(n>=0){cnt[n]=(cnt[n]||0)+1;if(cnt[n]>bc){bc=cnt[n];best=n}}g2[i]=best}
+    grid.set(g2)}
+  const counts=new Array(pal.length).fill(0);for(const v of grid)if(v>=0)counts[v]++;
+  const order=pal.map((t,i)=>i).filter(i=>counts[i]>0).sort((a,b)=>counts[b]-counts[a]);
+  const remap=new Int16Array(pal.length).fill(-1);order.forEach((o2,j)=>remap[o2]=j);
+  const cells=new Uint8Array(N).fill(EMPTY);for(let i=0;i<N;i++)if(grid[i]>=0)cells[i]=remap[grid[i]];
+  const P=order.map((o2,j)=>decorate({code:pal[o2].code,name:pal[o2].name,hex:pal[o2].hex,sym:SYMS[j%SYMS.length]}));
+  const pat={W,H,ct:o.ct,pal:P,cells,done:new Uint8Array(N),bs:[]};
+  if(o.outline)pat.bs=autoOutline(pat,o.thr);
+  return pat;
+}
+// contour lines along cell edges where neighbouring colours differ strongly, merged into long runs
+function autoOutline(p,thr){
+  const {W,H,cells,pal}=p;let dark=-1,dl=1e9;pal.forEach((c,i)=>{if(c.lab[0]<dl){dl=c.lab[0];dark=i}});
+  if(dl>32){const t=BYCODE.get('310');pal.push(decorate({code:t.code,name:t.name,hex:t.hex,sym:freeSym(pal)}));dark=pal.length-1}
+  const memo=new Map(),differs=(a,b)=>{if(a===b)return false;if(a===EMPTY||b===EMPTY)return true;const k=a*256+b;let v=memo.get(k);if(v===undefined){v=de2000(pal[a].lab,pal[b].lab)>thr;memo.set(k,v)}return v};
+  const at=(x,y)=>x<0||y<0||x>=W||y>=H?EMPTY:cells[y*W+x],segs=[];
+  for(let y=0;y<=H;y++){let s=-1;for(let x=0;x<=W;x++){const on=x<W&&differs(at(x,y-1),at(x,y));if(on&&s<0)s=x;if(!on&&s>=0){segs.push([s*2,y*2,x*2,y*2,dark]);s=-1}}}
+  for(let x=0;x<=W;x++){let s=-1;for(let y=0;y<=H;y++){const on=y<H&&differs(at(x-1,y),at(x,y));if(on&&s<0)s=y;if(!on&&s>=0){segs.push([x*2,s*2,x*2,y*2,dark]);s=-1}}}
+  return segs;
+}
+
+// ---------- app state ----------
+let profiles=[],prof=null,projects=[],cur=null,screen='';
+const PCOL=['#d7263d','#1f2b5c','#2a9d8f','#e07a1f','#7b2cbf','#3a7d44','#b5179e','#4a6fa5'];
+function show(s){screen=s;if(s!=='sStitch'&&document.body.classList.contains('focus'))$('focusBtn').click();['sFamily','sProfiles','sProjects','sCreate','sStitch'].forEach(id=>$(id).classList.toggle('on',id===s));
+  $('back').hidden=s==='sProfiles'||s==='sFamily';
+  $('who').innerHTML=prof&&s!=='sProfiles'?`<span class="ava" style="width:30px;height:30px;font-size:15px;background:${esc(prof.color)}">${esc((prof.name[0]||'?').toUpperCase())}</span><span>${esc(prof.name)}</span>`:'';
+  if(s==='sCreate')cview.resize();if(s==='sStitch')sview.resize();scrollTo(0,0)}
+$('back').onclick=async()=>{if(screen==='sStitch'){await flushCur();openProfile(prof)}else if(screen==='sCreate')openProfile(prof);else{prof=null;loadProfiles()}};
+
+// ---------- profiles ----------
+async function loadProfiles(){show('sProfiles');$('people').innerHTML='<p class="empty">Загружаю…</p>';
+  try{profiles=(await Store.list('profiles')).sort((a,b)=>(a.created||0)-(b.created||0))}catch(e){profiles=[];toast('Не удалось загрузить: '+(e.message||e.code))}
+  renderProfiles()}
+function renderProfiles(){
+  $('people').innerHTML=profiles.map((p,i)=>`<div style="display:flex;flex-direction:column;gap:6px"><button class="person" data-i="${i}"><span class="ava" style="background:${esc(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#1f2b5c')}">${esc((p.name[0]||'?').toUpperCase())}</span>${esc(p.name)}</button><div class="btns" style="justify-content:center"><button class="sm" data-r="${i}">Имя</button><button class="sm" data-d="${i}">Удалить</button></div></div>`).join('')+
+    `<div><button class="person add" id="addP"><span class="ava">+</span>Добавить<small>нового человека</small></button></div>`;
+  $('people').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>openProfile(profiles[+b.dataset.i]));
+  $('people').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const p=profiles[+b.dataset.r];const r=await ask({title:'Новое имя',input:p.name,ok:'Сохранить'});if(r&&r.text){p.name=r.text;const {id,...rest}=p;await Store.put('profiles/'+id,rest);renderProfiles()}});
+  $('people').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const p=profiles[+b.dataset.d];
+    if(!await ask({title:`Удалить «${p.name}»?`,text:'Удалятся и все схемы этого человека вместе с прогрессом. Вернуть будет нельзя.',ok:'Удалить',danger:true}))return;
+    const ps=await Store.list('projects','profileId',p.id);for(const x of ps)await delProject(x.id);await Store.del('profiles/'+p.id);profiles=profiles.filter(x=>x!==p);renderProfiles()});
+  $('addP').onclick=async()=>{const r=await ask({title:'Кто будет вышивать?',text:'Имя, например «Мама».',input:'',colors:PCOL,ok:'Добавить'});
+    if(!r||!r.text)return;const p={name:r.text,color:r.color,created:Date.now()},id=newId();await Store.put('profiles/'+id,p);profiles.push({...p,id});renderProfiles()};
+  $('storeNote').textContent=Store.kind==='cloud'?'Схемы и прогресс сохраняются в облаке и видны на всех устройствах, где открыта семейная ссылка. Без интернета всё сохраняется на устройстве и уходит в облако, когда связь появится.':'Сейчас всё сохраняется только в этом браузере.';
+  $('famBox').hidden=Store.kind!=='cloud';
+}
+
+// ---------- projects ----------
+async function openProfile(p){prof=p;try{localStorage.setItem('krestik-last',p.id)}catch(e){}show('sProjects');$('projTitle').textContent='Схемы: '+p.name;$('cards').innerHTML='<p class="empty">Загружаю…</p>';
+  try{projects=(await Store.list('projects','profileId',p.id)).sort((a,b)=>(b.updated||0)-(a.updated||0))}catch(e){projects=[];toast('Не удалось загрузить: '+(e.message||e.code))}
+  renderProjects()}
+function renderProjects(){
+  $('cards').innerHTML=`<button class="newc" id="newP"><b>+ Новая схема из картинки</b><span>Фото, рисунок или скриншот</span></button><button class="newc" id="impP"><b>Открыть файл</b><span>OXS из другой программы или резервная копия</span></button>`+
+    projects.map((p,i)=>{const pc=p.total?Math.floor(p.doneN/p.total*1000)/10:0;
+      return `<div class="card" tabindex="0" data-o="${i}"><div class="th">${/^data:image\/png;base64,/.test(p.thumb||'')?`<img src="${esc(p.thumb)}" alt="">`:''}</div><div class="bd"><b>${esc(p.name)}</b>
+      <small>${esc(p.W)}×${esc(p.H)} крестиков · ${esc(p.nc)} цветов · ${fmt1(cmOf(p.W,p.ct))}×${fmt1(cmOf(p.H,p.ct))} см</small>
+      <div class="bar"><i style="width:${pc}%"></i></div><small>Вышито ${String(pc).replace('.',',')}%${p.updated?' · '+esc(dateRu(p.updated)):''}</small>
+      <div class="acts"><button class="sm" data-r="${i}">Переименовать</button><button class="sm" data-d="${i}">Удалить</button></div></div></div>`}).join('');
+  $('newP').onclick=()=>openCreate();$('impP').onclick=()=>$('impFile').click();
+  $('cards').querySelectorAll('[data-o]').forEach(c=>{c.onclick=e=>{if(e.target.closest('button'))return;openProject(projects[+c.dataset.o].id)};c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c)c.click()}});
+  $('cards').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const p=projects[+b.dataset.r];const r=await ask({title:'Новое название',input:p.name,ok:'Сохранить'});if(r&&r.text){p.name=r.text;const {id,...m}=p;await Store.put('projects/'+id,m);renderProjects()}});
+  $('cards').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const p=projects[+b.dataset.d];if(!await ask({title:`Удалить «${p.name}»?`,text:'Схема и прогресс удалятся. Вернуть будет нельзя.',ok:'Удалить',danger:true}))return;await delProject(p.id);projects=projects.filter(x=>x!==p);renderProjects()});
+}
+async function delProject(id){await Store.del('projects/'+id);await Store.del('patterns/'+id);await Store.del('progress/'+id)}
+async function saveNew(p,name){
+  p.id=newId();p.profileId=prof.id;p.name=name;p.created=Date.now();p.thumb=thumbOf(p);
+  const doc=await patDoc(p);if(doc.cells.length+doc.bs.length>240000){toast('Схема слишком большая для сохранения. Уменьшите размер.');return false}
+  const ok=await Store.put('patterns/'+p.id,doc);if(!ok)return false;
+  await Store.put('progress/'+p.id,await progDoc(p));await Store.put('projects/'+p.id,metaOf(p,stats(p)));return true;
+}
+async function openProject(id){
+  $('cards').style.opacity=.5;
+  try{const [m,d,g]=await Promise.all([Store.get('projects/'+id),Store.get('patterns/'+id),Store.get('progress/'+id)]);
+    if(!m||!d){toast('Схема не найдена');return}
+    const p=await readPat(d,g);Object.assign(p,{id,profileId:m.profileId,name:m.name,created:m.created,thumb:m.thumb});openStitch(p)}
+  catch(e){toast('Не удалось открыть: '+(e.message||e.code))}finally{$('cards').style.opacity=''}
+}
+
+// ---------- creator ----------
+const cview=new Viewer($('ccv')),sview=new Viewer($('scv'));
+const C={work:null,adj:null,draft:null,isSample:true,fname:'',timer:0,adjT:0};
+const S={fab:'14',ctC:14,mmW:150,k:16,clean:true,dith:false,outl:false,thr:25};
+try{Object.assign(S,JSON.parse(localStorage.getItem('krestik-settings')||'{}'))}catch(e){}
+const A={br:0,co:0,sa:0,te:0,sh:0};
+const persist=()=>{try{localStorage.setItem('krestik-settings',JSON.stringify(S))}catch(e){}};
+const ctOf=()=>S.fab==='c'?Math.max(5,Math.min(40,+S.ctC||14)):S.fab[0]==='e'?+S.fab.slice(1):+S.fab;
+function dims(){const ct=ctOf(),iw=C.work.width,ih=C.work.height;let W=Math.round(S.mmW/25.4*ct);W=Math.max(10,Math.min(400,W));let H=Math.max(1,Math.round(W*ih/iw));
+  if(H>400){H=400;W=Math.max(10,Math.round(H*iw/ih))}return {W,H,ct}}
+function sizeUI(){const {W,H,ct}=dims();$('mmH').value=Math.round(H*25.4/ct);
+  $('sizeNote').textContent=`Получится ${W}×${H} крестиков. Отрез ткани с запасом по 5 см с каждой стороны: примерно ${Math.ceil(cmOf(W,ct)+10)}×${Math.ceil(cmOf(H,ct)+10)} см.`+(Math.round(S.mmW/25.4*ct)>400||H>=400?' Больше 400 крестиков по стороне не поместится, размер уменьшен.':'')}
+function openCreate(){show('sCreate');if(!C.work){C.work=workCanvas(samplePic());C.isSample=true;$('thumb').src=C.work.toDataURL();$('dropTxt').textContent='Пример: домик с деревом';$('pName').value='Домик'}
+  ['Br','Co','Sa','Te','Sh'].forEach(k=>{$('a'+k).value=A[k.toLowerCase()];$('v'+k).textContent=A[k.toLowerCase()]});
+  $('fab').value=S.fab;$('ctRow').hidden=S.fab!=='c';$('ctC').value=S.ctC;$('mmW').value=$('mmWR').value=S.mmW;$('k').value=$('kR').value=S.k;
+  $('clean').checked=S.clean;$('dith').checked=S.dith;$('outl').checked=S.outl;$('outlBox').hidden=!S.outl;$('thr').value=S.thr;$('vThr').textContent=S.thr;
+  $('sample').style.display=C.isSample?'':'none';reAdjust(true)}
+function reAdjust(now){clearTimeout(C.adjT);C.adjT=setTimeout(()=>{C.adj=adjusted(C.work,A);$('cPhoto').src=C.adj.toDataURL('image/jpeg',.9);run()},now?0:120)}
+function run(){if(!C.work)return;clearTimeout(C.timer);$('busy').style.display='block';sizeUI();
+  C.timer=setTimeout(()=>{try{const {W,H,ct}=dims();const p=convert(C.adj||C.work,{W,H,ct,k:S.k,clean:S.clean,dith:S.dith,outline:S.outl,thr:S.thr,sh:A.sh});
+      const fit=!C.draft||C.draft.W!==p.W||C.draft.H!==p.H;C.draft=p;cview.set(p,fit);facts()}catch(e){toast('Не получилось обработать картинку: '+e.message)}$('busy').style.display='none'},40)}
+function facts(){const p=C.draft,st=stats(p),sk=st.tot.reduce((a,n)=>a+(n?Math.max(1,Math.ceil(n/perSkein(p.ct))):0),0);
+  $('facts').innerHTML=[[`${p.W}×${p.H}`,'крестиков'],[`${fmt1(cmOf(p.W,p.ct))}×${fmt1(cmOf(p.H,p.ct))}`,'см вышивка'],[st.tot.filter(n=>n).length,'цветов DMC'],[st.T.toLocaleString('ru'),'крестиков всего'],[sk,'мотков, примерно']].concat(p.bs.length?[[fmt1(st.bsl.reduce((a,b)=>a+b,0)*2.54/p.ct/100)+' м','бэкстич']]:[]).map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}
+['Br','Co','Sa','Te','Sh'].forEach(k=>$('a'+k).oninput=e=>{A[k.toLowerCase()]=+e.target.value;$('v'+k).textContent=e.target.value;reAdjust()});
+$('aReset').onclick=()=>{Object.keys(A).forEach(k=>A[k]=0);['Br','Co','Sa','Te','Sh'].forEach(k=>{$('a'+k).value=0;$('v'+k).textContent=0});reAdjust(true)};
+$('fab').onchange=e=>{S.fab=e.target.value;$('ctRow').hidden=S.fab!=='c';persist();run()};
+$('ctC').onchange=e=>{S.ctC=+e.target.value||14;persist();run()};
+$('mmWR').oninput=e=>{S.mmW=+e.target.value;$('mmW').value=S.mmW;persist();run()};
+$('mmW').onchange=e=>{S.mmW=Math.max(10,Math.min(2000,+e.target.value||150));$('mmW').value=S.mmW;$('mmWR').value=S.mmW;persist();run()};
+$('mmH').onchange=e=>{const h=Math.max(10,+e.target.value||100);S.mmW=Math.round(h*C.work.width/C.work.height);$('mmW').value=S.mmW;$('mmWR').value=S.mmW;persist();run()};
+$('kR').oninput=e=>{S.k=+e.target.value;$('k').value=S.k;persist();run()};
+$('k').onchange=e=>{S.k=Math.max(2,Math.min(80,+e.target.value||16));$('k').value=$('kR').value=S.k;persist();run()};
+[['clean','clean'],['dith','dith'],['outl','outl']].forEach(([id,k])=>$(id).onchange=e=>{S[k]=e.target.checked;$('outlBox').hidden=!S.outl;persist();run()});
+$('thr').oninput=e=>{S.thr=+e.target.value;$('vThr').textContent=S.thr;persist();run()};
+const cmodes={cvPhoto:'photo',cvSym:'sym',cvReal:'real'};
+Object.keys(cmodes).forEach(id=>$(id).onclick=()=>{const m=cmodes[id];Object.keys(cmodes).forEach(j=>$(j).setAttribute('aria-pressed',j===id));$('cPhoto').style.display=m==='photo'?'block':'none';if(m!=='photo'){cview.mode=m;cview.dirty()}});
+$('czIn').onclick=()=>cview.zoomBy(1.4);$('czOut').onclick=()=>cview.zoomBy(1/1.4);$('czFit').onclick=()=>cview.fit();
+function loadImg(file){
+  if(!file||!file.type.startsWith('image/')){toast('Это не картинка');return}
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{C.work=workCanvas(img);C.isSample=false;C.draft=null;$('thumb').src=url;$('dropTxt').textContent=file.name;$('sample').style.display='none';$('pName').value=file.name.replace(/\.[^.]+$/,'').slice(0,80)||'Схема';reAdjust(true)};
+  img.onerror=()=>toast('Не удалось открыть картинку');img.src=url;
+}
+$('file').onchange=e=>{loadImg(e.target.files[0]);e.target.value=''};
+$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+['dragenter','dragover'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')}));
+$('drop').addEventListener('drop',e=>loadImg(e.dataTransfer.files[0]));
+$('bCreate').onclick=async()=>{if(!C.draft)return;const name=$('pName').value.trim()||'Схема';$('bCreate').disabled=true;
+  try{const p=C.draft;C.draft=null;if(await saveNew(p,name)){toast('Проект сохранён');openStitch(p)}else C.draft=p}finally{$('bCreate').disabled=false}};
+
+// ---------- stitching ----------
+let undoS=[],stroke=null,sel=0,saveT=0,dirtyPat=false,dirtyProg=false,st=null;
+const HINTS={pan:'Перетаскивайте схему пальцем или мышью. Масштаб: два пальца, двойное касание или колёсико.',mark:'Нажмите или проведите по крестикам, чтобы отметить вышитые. Повторно: снять отметку. Двумя пальцами: двигать.',paint:'Рисуйте выбранным цветом из списка справа.',erase:'Стирает крестики, клетка станет пустой канвой.',bs:'Нажимайте на углы клеток: линия идёт от точки к точке выбранным цветом. Нажмите на последнюю точку ещё раз, чтобы закончить.',bsdel:'Нажмите на линию бэкстича, чтобы убрать её.'};
+function openStitch(p){cur=p;undoS=[];sel=0;sview.hl=-1;sview.anchor=null;$('hlBtn').setAttribute('aria-pressed','false');$('undo').disabled=true;
+  show('sStitch');$('stName').textContent=p.name;sview.set(p,true);sview.fit();setTool('pan');refresh()}
+function setTool(t){sview.tool=t;sview.anchor=null;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('toolHint').textContent=HINTS[t];sview.req()}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{sview.mode=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));sview.dirty()});
+$('szIn').onclick=()=>sview.zoomBy(1.4);$('szOut').onclick=()=>sview.zoomBy(1/1.4);$('szFit').onclick=()=>sview.fit();
+$('hlBtn').onclick=()=>{const on=sview.hl<0;sview.hl=on?sel:-1;$('hlBtn').setAttribute('aria-pressed',on);sview.dirty()};
+function refresh(){const p=cur;st=stats(p);const pc=st.T?Math.floor(st.D/st.T*1000)/10:0;
+  $('stPct').textContent=String(pc).replace('.',',')+'%';$('stBar').style.width=pc+'%';
+  $('stInfo').textContent=`${st.D.toLocaleString('ru')} из ${st.T.toLocaleString('ru')} · ${p.W}×${p.H} · ${fmt1(cmOf(p.W,p.ct))}×${fmt1(cmOf(p.H,p.ct))} см`;
+  const order=p.pal.map((c,i)=>i).sort((a,b)=>st.tot[b]-st.tot[a]);
+  $('keyList').innerHTML=order.map(i=>{const c=p.pal[i],t=st.tot[i],d=st.dn[i],bl=st.bsl[i];
+    const sub=(t?`${d.toLocaleString('ru')} из ${t.toLocaleString('ru')}`:'')+(bl?(t?' · ':'')+'бэкстич '+fmt1(bl*2.54/p.ct)+' см':'')||'пока не используется';
+    return `<button class="kr" data-k="${i}" aria-pressed="${i===sel}"><span class="sw" style="background:#${esc(c.hex)};color:${c.dark?'#fff':'#000'}">${esc(c.sym)}</span><span><span class="n">DMC ${esc(c.code)}</span><small>${esc(c.name)}</small></span><span class="c">${t?Math.floor(d/t*100)+'%':''}<small>${t?Math.max(1,Math.ceil(t/perSkein(p.ct)))+' мот.':''}</small></span>${t?`<span class="bar"><i style="width:${d/t*100}%"></i></span>`:''}<small style="grid-column:2/4">${esc(sub)}</small></button>`}).join('');
+  $('chips').innerHTML=order.filter(i=>st.tot[i]||st.bsl[i]||i===sel).map(i=>{const c=p.pal[i],t=st.tot[i];return `<button data-k="${i}" aria-pressed="${i===sel}"><span class="sw" style="background:#${esc(c.hex)};color:${c.dark?'#fff':'#000'}">${esc(c.sym)}</span><span>${esc(c.code)}<small>${t?Math.floor(st.dn[i]/t*100)+'%':'линия'}</small></span></button>`}).join('');
+  $('fPct').textContent=$('stPct').textContent;
+  document.querySelectorAll('#keyList [data-k],#chips [data-k]').forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+  selInfo()}
+function pick(k){sel=k;if(sview.hl>=0){sview.hl=sel;sview.dirty()}document.querySelectorAll('#keyList [data-k],#chips [data-k]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.k===k));selInfo();
+  const b=$('chips').querySelector(`[data-k="${k}"]`);b&&b.scrollIntoView({block:'nearest',inline:'nearest'})}
+$('focusBtn').onclick=()=>{const on=document.body.classList.toggle('focus');$('focusBtn').setAttribute('aria-pressed',on);$('focusBtn').textContent=on?'Свернуть':'Развернуть';setTimeout(()=>{sview.resize();sview.fit()},50)};
+function selInfo(){const c=cur.pal[sel];$('selInfo').textContent=c?`Выбран DMC ${c.code}: им рисует кисть и бэкстич.`:''}
+// tool handler for the stitch viewer
+function cellIdx(w){const x=Math.floor(w.x),y=Math.floor(w.y);return x<0||y<0||x>=cur.W||y>=cur.H?-1:y*cur.W+x}
+function applyCell(i){if(i<0)return;const p=cur,t=sview.tool,v=p.cells[i];
+  if(stroke.seen.has(i))return;stroke.seen.add(i);
+  if(t==='mark'){if(v===EMPTY)return;if(stroke.target===undefined)stroke.target=p.done[i]?0:1;if(p.done[i]===stroke.target)return;stroke.ch.push([i,v,p.done[i]]);p.done[i]=stroke.target;dirtyProg=true}
+  else{const nv=t==='paint'?sel:EMPTY;if(v===nv)return;stroke.ch.push([i,v,p.done[i]]);p.cells[i]=nv;if(p.done[i]){p.done[i]=0;dirtyProg=true}dirtyPat=true}
+  sview.dirty()}
+function line(a,b){const [x0,y0]=[Math.floor(a.x),Math.floor(a.y)],[x1,y1]=[Math.floor(b.x),Math.floor(b.y)],n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);
+  for(let k=1;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);applyCell(x<0||y<0||x>=cur.W||y>=cur.H?-1:y*cur.W+x)}}
+function segDist(s,w){const ax=s[0]/2,ay=s[1]/2,bx=s[2]/2,by=s[3]/2,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let t=((w.x-ax)*dx+(w.y-ay)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx-w.x,ay+t*dy-w.y)}
+sview.h={
+  down(w){const t=sview.tool;
+    if(t==='bs'){const q=[Math.round(w.x)*2,Math.round(w.y)*2];if(q[0]<0||q[1]<0||q[0]>cur.W*2||q[1]>cur.H*2)return;
+      const a=sview.anchor;if(!a){sview.anchor=q}else if(a[0]===q[0]&&a[1]===q[1]){sview.anchor=null}else{const s=[a[0],a[1],q[0],q[1],sel];cur.bs.push(s);pushUndo({k:'bsAdd',s});dirtyPat=true;sview.anchor=q;afterEdit()}
+      sview.req();return}
+    if(t==='bsdel'){stroke={del:[]};this.move(w);return}
+    stroke={ch:[],seen:new Set(),last:w};applyCell(cellIdx(w))},
+  move(w){if(!stroke)return;
+    if(sview.tool==='bsdel'){const lim=Math.max(.3,8/sview.z);for(let j=cur.bs.length-1;j>=0;j--)if(segDist(cur.bs[j],w)<lim){stroke.del.push(cur.bs[j]);cur.bs.splice(j,1);dirtyPat=true;sview.req()}return}
+    line(stroke.last,w);stroke.last=w},
+  up(){if(!stroke)return;if(stroke.del){if(stroke.del.length){pushUndo({k:'bsDel',segs:stroke.del});afterEdit()}}else if(stroke.ch.length){pushUndo({k:'cells',ch:stroke.ch});afterEdit()}stroke=null},
+  cancel(fresh){if(stroke&&fresh){if(stroke.ch)stroke.ch.reverse().forEach(([i,v,d])=>{cur.cells[i]=v;cur.done[i]=d});if(stroke.del)cur.bs.push(...stroke.del);sview.dirty()}else this.up();stroke=null}
+};
+function pushUndo(u){undoS.push(u);if(undoS.length>100)undoS.shift();$('undo').disabled=false}
+$('undo').onclick=()=>{const u=undoS.pop();if(!u)return;
+  if(u.k==='cells'){u.ch.slice().reverse().forEach(([i,v,d])=>{if(cur.cells[i]!==v)dirtyPat=true;cur.cells[i]=v;cur.done[i]=d});dirtyProg=true}
+  else if(u.k==='bsAdd'){const j=cur.bs.lastIndexOf(u.s);if(j>=0)cur.bs.splice(j,1);dirtyPat=true;sview.anchor=null}
+  else if(u.k==='bsDel'){cur.bs.push(...u.segs);dirtyPat=true}
+  $('undo').disabled=!undoS.length;sview.dirty();afterEdit()};
+addEventListener('keydown',e=>{if(screen==='sStitch'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT/.test(document.activeElement.tagName)){e.preventDefault();$('undo').click()}
+  if(screen==='sStitch'&&e.key==='Escape'){sview.anchor=null;sview.req()}});
+function afterEdit(){refresh();clearTimeout(saveT);saveT=setTimeout(flushCur,1500)}
+async function flushCur(){clearTimeout(saveT);const p=cur;if(!p||!(dirtyPat||dirtyProg))return;
+  const dp=dirtyPat,dg=dirtyProg;dirtyPat=dirtyProg=false;
+  try{if(dp){p.thumb=thumbOf(p);Store.put('patterns/'+p.id,await patDoc(p))}
+    if(dg||dp)Store.put('progress/'+p.id,await progDoc(p));
+    await Store.put('projects/'+p.id,metaOf(p,stats(p)))}catch(e){Store.fail(e)}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushCur()});
+addEventListener('pagehide',()=>flushCur());
+$('addCol').onclick=async()=>{const r=await ask({title:'Добавить цвет DMC',text:'Номер нитки, например 310, 3865 или B5200.',input:'',ok:'Добавить'});if(!r||!r.text)return;
+  const t=BYCODE.get(r.text.replace(/^dmc\s*/i,'').toUpperCase());if(!t){toast('Нет такого номера в палитре DMC');return}
+  const ex=cur.pal.findIndex(c=>c.code===t.code);if(ex>=0){sel=ex;refresh();toast('Этот цвет уже есть');return}
+  if(cur.pal.length>=250){toast('Слишком много цветов');return}
+  cur.pal.push(decorate({code:t.code,name:t.name,hex:t.hex,sym:freeSym(cur.pal)}));sel=cur.pal.length-1;dirtyPat=true;sview.dirty();afterEdit()};
+
+// ---------- export ----------
+const xa=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const safeName=()=>(cur.name||'схема').replace(/[\\/:*?"<>|]+/g,'_').slice(0,60);
+function oxs(p){const o=[];
+  o.push('<?xml version="1.0" encoding="UTF-8"?>','<chart>','<format comments01="Open Cross Stitch format" />');
+  o.push(`<properties oxsversion="1.0" software="Krestik" software_version="2" chartheight="${p.H}" chartwidth="${p.W}" charttitle="${xa(p.name)}" author="" copyright="" instructions="" stitchesperinch="${p.ct}" stitchesperinch_y="${p.ct}" palettecount="${p.pal.length}" />`);
+  o.push('<palette>','<palette_item index="0" number="cloth" name="cloth" color="FFFFFF" printcolor="FFFFFF" blendcolor="nil" comments="aida" strands="2" symbol="0" dashpattern="" bsstrands="2" bscolor="000000" />');
+  p.pal.forEach((c,i)=>o.push(`<palette_item index="${i+1}" number="DMC ${xa(c.code)}" name="${xa(c.name)}" color="${c.hex}" printcolor="${c.hex}" blendcolor="nil" comments="" strands="2" symbol="${xa(c.sym)}" dashpattern="" bsstrands="1" bscolor="${c.hex}" />`));
+  o.push('</palette>','<fullstitches>');
+  for(let y=0;y<p.H;y++)for(let x=0;x<p.W;x++){const v=p.cells[y*p.W+x];if(v!==EMPTY)o.push(`<stitch x="${x}" y="${y}" palindex="${v+1}" />`)}
+  o.push('</fullstitches>','<partstitches>','</partstitches>','<backstitches>');
+  p.bs.forEach((s,j)=>o.push(`<backstitch x1="${s[0]/2}" y1="${s[1]/2}" x2="${s[2]/2}" y2="${s[3]/2}" palindex="${s[4]+1}" objecttype="backstitch" sequence="${j}" />`));
+  o.push('</backstitches>','<ornaments_inc_knots_and_beads>','</ornaments_inc_knots_and_beads>','<commentboxes>','</commentboxes>','</chart>');
+  return o.join('\n');
+}
+function pngChart(p,mode){const cs=Math.max(6,Math.min(18,Math.floor(7800/Math.max(p.W,p.H)))),m=30;
+  const c=document.createElement('canvas');c.width=p.W*cs+m*2;c.height=p.H*cs+m*2;
+  const v={full:true,g:c.getContext('2d'),p:{...p,done:new Uint8Array(p.W*p.H)},z:cs,ox:m,oy:m,w:c.width,h2:c.height,dpr:1,mode,hl:-1,tool:'pan',anchor:null,hover:null,bmpDirty:true};
+  Viewer.prototype.draw.call(Object.assign(Object.create(Viewer.prototype),v));
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,m);g.fillRect(0,0,m,c.height);g.fillRect(0,c.height-m,c.width,m);g.fillRect(c.width-m,0,m,c.height);
+  g.fillStyle='#333';g.font='500 11px Rubik,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  for(let x=10;x<=p.W;x+=10)g.fillText(x,m+x*cs,m/2);for(let y=10;y<=p.H;y+=10)g.fillText(y,m/2,m+y*cs);
+  return c}
+$('xOxs').onclick=async()=>{await flushCur();save(safeName()+'.oxs',oxs(cur),safeName()+'.oxs')};
+$('xPng').onclick=()=>{const m=sview.mode==='real'?'real':sview.mode;pngChart(cur,m).toBlob(b=>b&&save(safeName()+(m==='real'?'-вид':'-схема')+'.png',b),'image/png')};
+$('xCsv').onclick=()=>{const s=stats(cur),rows=[['Символ','DMC','Название','Цвет','Крестиков','Вышито','Мотков','Бэкстич, см'],...cur.pal.map((c,i)=>[c.sym,c.code,c.name,'#'+c.hex,s.tot[i],s.dn[i],s.tot[i]?Math.max(1,Math.ceil(s.tot[i]/perSkein(cur.ct))):0,fmt1(s.bsl[i]*2.54/cur.ct)])];
+  save(safeName()+'-нитки.csv','﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'))};
+$('xBak').onclick=async()=>{const d=await patDoc(cur),g=await progDoc(cur);save(safeName()+'.json',JSON.stringify({app:'krestik',v:1,name:cur.name,pattern:d,progress:g}))};
+
+// ---------- import ----------
+$('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const txt=await f.text();let p,name=f.name.replace(/\.[^.]+$/,'');
+    if(/^\s*\{/.test(txt)){const j=JSON.parse(txt);if(j.app!=='krestik'||!j.pattern)throw new Error('это не резервная копия Крестика');p=await readPat(j.pattern,j.progress);name=String(j.name||name).slice(0,80)}
+    else p=parseOxs(txt);
+    if(await saveNew(p,name)){toast('Схема добавлена');openStitch(p)}}
+  catch(err){toast('Не удалось открыть файл: '+err.message)}};
+function parseOxs(txt){const x=new DOMParser().parseFromString(txt,'text/xml');if(x.querySelector('parsererror'))throw new Error('файл повреждён');
+  const pr=x.querySelector('properties');if(!pr)throw new Error('это не OXS');
+  const W=+pr.getAttribute('chartwidth'),H=+pr.getAttribute('chartheight');if(!(W>0&&H>0&&W<=600&&H<=600))throw new Error('неподходящий размер схемы');
+  const ct=+pr.getAttribute('stitchesperinch')||14,pal=[],map=new Map();
+  x.querySelectorAll('palette_item').forEach(it=>{const idx=+it.getAttribute('index');if(!idx)return;
+    const num=(it.getAttribute('number')||'').replace(/^dmc\s*/i,'').trim(),t=BYCODE.get(num.toUpperCase());
+    let hex=(it.getAttribute('color')||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(hex))hex=t?t.hex:'888888';
+    const sym=(it.getAttribute('symbol')||'').trim();
+    map.set(idx,pal.length);pal.push({code:t?t.code:(num||'?').slice(0,12),name:t?t.name:(it.getAttribute('name')||'').slice(0,60),hex:t&&!it.getAttribute('color')?t.hex:hex.toUpperCase(),sym:sym&&sym.length<=2&&!pal.some(q=>q.sym===sym)?sym:''})});
+  pal.forEach(q=>{if(!q.sym)q.sym=freeSym(pal)});pal.forEach(decorate);
+  const cells=new Uint8Array(W*H).fill(EMPTY);let part=0;
+  x.querySelectorAll('fullstitches stitch').forEach(s=>{const X=+s.getAttribute('x'),Y=+s.getAttribute('y'),k=map.get(+s.getAttribute('palindex'));if(k!==undefined&&X>=0&&Y>=0&&X<W&&Y<H)cells[Y*W+X]=k});
+  part=x.querySelectorAll('partstitches partstitch').length;
+  const bs=[];x.querySelectorAll('backstitches backstitch').forEach(s=>{const k=map.get(+s.getAttribute('palindex'));if(k===undefined)return;
+    const v=['x1','y1','x2','y2'].map(a=>Math.round(+s.getAttribute(a)*2));if(v.every(Number.isFinite))bs.push([...v,k])});
+  if(pal.length>250)throw new Error('слишком много цветов');
+  if(part)toast(`Половинки и четвертинки (${part}) пока не поддерживаются и пропущены`);
+  return {W,H,ct,pal,cells,done:new Uint8Array(W*H),bs};
+}
+
+// ---------- start ----------
+async function famLink(share){const url=Fam.link();
+  if(share&&navigator.share){try{await navigator.share({title:'Крестик',text:'Наши схемы для вышивания:',url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);toast('Ссылка скопирована. Отправьте её в мессенджере.')}catch(e){await ask({title:'Семейная ссылка',text:url,cancel:false})}}
+$('famShare').onclick=()=>famLink(true);$('famCopy').onclick=()=>famLink(false);
+async function start(){$('sync').hidden=false;await Store.init();
+  let last=null;try{last=localStorage.getItem('krestik-last')}catch(e){}
+  await loadProfiles();const p=profiles.find(x=>x.id===last);if(p)openProfile(p)}
+$('famJoin').onclick=()=>{const k=Fam.parse($('famCode').value);if(!k){toast('Не похоже на семейную ссылку. Скопируйте её целиком.');return}Fam.set(k);start()};
+$('famNew').onclick=async()=>{const r=await ask({title:'Создать новое хранилище?',text:'Если у близких уже есть схемы в Крестике, лучше попросите у них ссылку: новое хранилище будет пустым.',ok:'Создать'});if(!r)return;
+  Fam.set(Fam.make());await start();toast('Готово. Отправьте семейную ссылку близким: кнопка внизу экрана.')};
+Fam.read();
+if(FB&&FB.apiKey&&!Fam.key){show('sFamily');$('sync').hidden=true}else start();
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body></html>

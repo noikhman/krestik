@@ -1,0 +1,12 @@
+rules_version = '2';
+// Крестик: данные семьи лежат в f/{семейный код}/{profiles|projects|patterns|progress}/{id}.
+// Список семей прочитать нельзя, поэтому без кода из ссылки до данных не добраться.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /f/{fam}/{col}/{id} {
+      allow read, write: if fam.size() >= 20 && fam.size() <= 64
+        && fam.matches('^[A-Za-z0-9]+$')
+        && col in ['profiles', 'projects', 'patterns', 'progress'];
+    }
+  }
+}
